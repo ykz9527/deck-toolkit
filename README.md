@@ -166,8 +166,10 @@ skills/
                                  #   knowledge-types.md, evidence-sources.md, common-pitfalls.md
     templates/
       cards.json                 # default knowledge-card dictionary (source sections, concepts, rules, code)
+      book-plan.md               # whole-book plan: segments, where each hangs, dependencies, skips, term seeds
       segment-record.md          # per-segment record: knowledge points, claims, components, retrospective
     scripts/
+      prepare_source.py          # PDF / Markdown / rst → text by page, watermark removed, page offset, outline
       render.py                  # validate guide.json (--check) and render the pages (--out)
       figures.py                 # SVG figure components (lane timeline, object graph, message sequence, ...)
       check_pages.js             # Playwright acceptance: every screen, overflow, links, evidence, lecture
@@ -195,9 +197,10 @@ scripts/
 
 ## book-guide
 
-`book-guide` targets a different output from the single-file decks: a reading guide of many pages that follows the logic tree behind a book or long document, one claim per screen, each claim traceable to its evidence.
+`book-guide` targets a different output from the single-file decks: a reading guide of many pages that follows the logic tree behind a book or long document, one claim per screen, each claim traceable to its evidence. A whole book is planned first (segments, where each one hangs in the tree, dependencies, what to skip, shared terms), then built one segment at a time with two review points per segment.
 
 ```bash
+python3 scripts/prepare_source.py book.pdf --out /tmp/book   # text by page, watermark removed, page offset, outline
 python3 scripts/render.py guide.json --check            # validate the source
 python3 scripts/render.py guide.json --out site/        # render the pages
 node scripts/check_pages.js guide.json site/            # browser acceptance (needs Playwright; PLAYWRIGHT_MODULE=<path> if not global)
@@ -209,7 +212,7 @@ python3 scripts/serve_book.py site/                     # view it at http://<hos
 ## Requirements
 
 - **Claude Code** or **Codex**.
-- `book-guide` needs Python 3 for rendering and Node.js + Playwright for the browser check.
+- `book-guide` needs Python 3 for rendering, poppler (`pdftotext`, `pdfinfo`) and optionally `mutool` for PDF sources, and Node.js + Playwright for the browser check.
 - Static diagrams use the **drawio** skill (optional; needs the drawio CLI or an extracted AppImage + `xvfb` for headless SVG export). Without it, the deck hand-authors inline SVG.
 
 ## License

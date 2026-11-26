@@ -43,6 +43,8 @@ description: Use when someone wants to turn a book or a long technical document 
 
 | 步 | 做什么 | 打开 |
 | --- | --- | --- |
+| 开工前 | 整本书或长文档：预处理原文，拆环节，定挂靠、依赖、取舍和术语种子表（只做一章时跳过） | [references/book-plan.md](references/book-plan.md) |
+| | **确认点**：全书规划给用户看 | |
 | 0–2 | 读源定主线；拆知识点；标知识类型，写理解目标与检验问题 | [references/step-0-2-read-and-split.md](references/step-0-2-read-and-split.md) |
 | 3 | 定依据来源（`source` 默认；`platform` 另记类型缺口） | [references/step-3-evidence-source.md](references/step-3-evidence-source.md) |
 | 4 | 定挂靠节点；排页与屏；承接与横向链接 | [references/step-4-pages-and-screens.md](references/step-4-pages-and-screens.md) |
@@ -53,7 +55,7 @@ description: Use when someone wants to turn a book or a long technical document 
 | | **确认点**：给用户可打开的网页 | |
 | 8 | 复盘：组件、引导、依据 | [references/step-8-retrospective.md](references/step-8-retrospective.md) |
 
-每个环节用 [templates/segment-record.md](templates/segment-record.md) 开一份记录，第 0 步起就往里写；确认点之前的产出原样留在记录里。
+全书规划用 [templates/book-plan.md](templates/book-plan.md)，每个环节用 [templates/segment-record.md](templates/segment-record.md) 开一份记录，第 0 步起就往里写；确认点之前的产出原样留在记录里。一个环节做完，回到全书规划更新状态和术语种子表，再做下一个。
 
 ## 依据来源
 
@@ -70,6 +72,7 @@ description: Use when someone wants to turn a book or a long technical document 
 
 | 脚本 | 用法 | 作用 |
 | --- | --- | --- |
+| `scripts/prepare_source.py` | `python3 scripts/prepare_source.py <书.pdf\|文档.md\|.rst> --out <目录> [--pages 57-88 \| --pdf-pages 80-112 \| --lines 12-470]` | 预处理原文：按页取文字并标出 PDF 页序与印刷页码，去掉水印（水印原文不写进任何文件），算页码偏移，导出书签目录；`--pages` 等另出一个环节的范围。PDF 需要 poppler（`pdftotext`、`pdfinfo`），书签目录需要 `mutool` |
 | `scripts/render.py` | `python3 scripts/render.py <guide.json> --check` | 校验原稿契约，不生成文件 |
 | | `... --out <输出目录>` | 生成多页 HTML 及 `guide.css`、`guide.js` 等 |
 | | `... --outline` | 列出已有的页（上级、下一页）、屏（组件）与术语规范屏，供定挂靠 |
@@ -82,7 +85,7 @@ description: Use when someone wants to turn a book or a long technical document 
 ## 交付要求
 
 - 交付整个输出目录（所有 HTML 与 `assets` 里的 CSS/JS）：HTML 内嵌数据，无 CDN 或远程字体，通过本地 HTTP 查看。除非用户另有指示，不发布到外部服务。
-- 给用户的是可打开的网页地址，不是文字设计，也不录视频；两个确认点（第 4 步后、第 7 步后）都要停下来给用户看。
+- 给用户的是可打开的网页地址，不是文字设计，也不录视频；确认点（全书规划后，每个环节的第 4 步后、第 7 步后）都要停下来给用户看。
 - 先过 `render.py --check`、`check_pages.js`、`check_tokens.py`，再人工看截图，暗色与暖纸两套主题都看；程序量不出的问题（箭头指向空处、线压在文字上、框内文字被挤出）靠截图。
 - 对照原文做一次文字复读，最好由没参与写稿的人或子 agent 做，只报丢了条件或例外、自加的论断、事实错三类。
 - 不搬运原文和原图：自己的话意译，可短引；图自己画。原文里的真实姓名、邮箱、联系方式换成占位。
