@@ -22,6 +22,7 @@ This repo holds the *source* for a growing family of deck skills, not a single f
 - `skills/showcase-deck/` — code repo → deck (extract the project's soul + build the SCQA mainline).
 - `skills/paper-deck/` — research paper / PDF → deck (extract the paper's soul, redraw the method figure as a live interaction, lift result figures faithfully via `extract-pdf-figures.sh`).
 - `skills/deck-editing/` — iterate on an already-built deck: the served page injects a picker, the user clicks an element and pastes the reference block back, this skill turns it into a small verified edit.
+- `skills/book-guide/` — a book or long technical document → a **multi-page** guide (a directory of HTML pages, not a single file). The agent splits the source into knowledge points, writes a structured `guide.json`, and the bundled renderer validates it and generates the pages; a Playwright check then walks every screen. Same dark / warm theme as the other decks, held to six type sizes and the template's palette by `check_tokens.py`. The knowledge source is an extension point: by default evidence points at sections of the source document; `--cards` swaps in another card dictionary (for example an extraction platform's). See [book-guide](#book-guide) below.
 
 `install.sh` fans `shared/` + each `skills/<name>/` out into a flat, self-contained directory per skill — see [Install](#install) and [Layout](#layout) below.
 
@@ -70,7 +71,7 @@ git clone https://github.com/ykz9527/project-showcase-deck.git deck-toolkit
 cd deck-toolkit && bash install.sh
 ```
 
-This installs `showcase-deck`, `paper-deck`, and `deck-editing` (and any future skills under `skills/`) as self-contained, flat directories:
+This installs `showcase-deck`, `paper-deck`, `deck-editing`, and `book-guide` (and any future skills under `skills/`) as self-contained, flat directories:
 
 - Claude Code → `~/.claude/skills/showcase-deck`, `~/.claude/skills/paper-deck`, `~/.claude/skills/deck-editing`
 - Codex → `~/.agents/skills/showcase-deck`, `~/.agents/skills/paper-deck`, `~/.agents/skills/deck-editing`
@@ -158,9 +159,28 @@ skills/
     SKILL.md                     # entry point: turn a pasted picker reference block into a verified edit
     references/
       edit-loop.md                # region-level / no-data-ref / structural / multi-select edit loops
+  book-guide/
+    SKILL.md                     # entry point: principles, the 0–8 step workflow, confirmation points
+    references/                  # one file per step, plus guide-contract.md (guide.json schema),
+                                 #   design.md (navigation / screens / interaction rules),
+                                 #   knowledge-types.md, evidence-sources.md, common-pitfalls.md
+    templates/
+      cards.json                 # default knowledge-card dictionary (source sections, concepts, rules, code)
+      segment-record.md          # per-segment record: knowledge points, claims, components, retrospective
+    scripts/
+      render.py                  # validate guide.json (--check) and render the pages (--out)
+      figures.py                 # SVG figure components (lane timeline, object graph, message sequence, ...)
+      check_pages.js             # Playwright acceptance: every screen, overflow, links, evidence, lecture
+      check_tokens.py            # theme tokens equal the deck template; six type sizes; no literal colours
+      serve_book.py              # serve a rendered directory on 0.0.0.0 with no-store
+    assets/                      # guide.css / guide.js / navigation.js / lecture*.js, copied next to the pages
+    examples/                    # source guides (build script + guide.json + record); pages are rendered by tests
+tests/
+  check-book-guide.sh            # book-guide: install fan-out, contract tests, example render, tokens, content scan
+  book-guide/                    # renderer contract tests (python3 -m unittest discover -s tests/book-guide)
 ```
 
-**Installed (what `install.sh` produces)** — under `~/.claude/skills/<name>/` on Claude Code (`~/.agents/skills/<name>/` on Codex), `shared/` is merged flat into each of `showcase-deck`, `paper-deck`, and `deck-editing` so every installed folder is self-contained (no `shared/` subdirectory):
+**Installed (what `install.sh` produces)** — under `~/.claude/skills/<name>/` on Claude Code (`~/.agents/skills/<name>/` on Codex), `shared/` is merged flat into each skill so every installed folder is self-contained (no `shared/` subdirectory). `book-guide` additionally keeps its own `templates/`; of the shared files it uses `content-logic.md` and `interaction-patterns.html` as references:
 
 ```
 SKILL.md
@@ -173,9 +193,23 @@ scripts/
   verify.sh, serve.sh, extract-pdf-figures.sh              # merged from shared/
 ```
 
+## book-guide
+
+`book-guide` targets a different output from the single-file decks: a reading guide of many pages that follows the logic tree behind a book or long document, one claim per screen, each claim traceable to its evidence.
+
+```bash
+python3 scripts/render.py guide.json --check            # validate the source
+python3 scripts/render.py guide.json --out site/        # render the pages
+node scripts/check_pages.js guide.json site/            # browser acceptance (needs Playwright; PLAYWRIGHT_MODULE=<path> if not global)
+python3 scripts/serve_book.py site/                     # view it at http://<host>:8771/index.html
+```
+
+`evidence_mode` in `guide.json` picks the knowledge source: `source` (default) lets evidence and prose cite sections of the source document; `platform` keeps pages free of the source document and expects cards shaped by an external dictionary passed with `--cards`. Never commit the source text or rendered pages of a copyrighted book — `skills/book-guide/examples/` holds only public-domain material, and `tests/check-book-guide.sh` scans for leaks.
+
 ## Requirements
 
 - **Claude Code** or **Codex**.
+- `book-guide` needs Python 3 for rendering and Node.js + Playwright for the browser check.
 - Static diagrams use the **drawio** skill (optional; needs the drawio CLI or an extracted AppImage + `xvfb` for headless SVG export). Without it, the deck hand-authors inline SVG.
 
 ## License

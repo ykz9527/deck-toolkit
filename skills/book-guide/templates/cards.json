@@ -1,0 +1,43 @@
+{
+  "about": "book-guide 默认的知识卡类型字典（evidence_mode: source）。依据链从屏上的一句话出发，经引用边落到原文出处卡或代码函数卡。接外部知识平台时用 --cards 换成平台自己的字典，结构相同：envelope 描述每张卡的外层，card_types[].fields 描述 fields 里的内容。",
+  "envelope": [
+    {"name": "id", "type": "string", "required": true, "description": "卡编号，`类型/编号`，如 `concept/naming-styles`"},
+    {"name": "type", "type": "string", "required": true, "description": "卡类型，取 card_types[].id"},
+    {"name": "name", "type": "string", "required": false, "description": "卡的称呼"},
+    {"name": "fields", "type": "object", "required": true, "description": "卡片自己的字段，见对应类型"},
+    {"name": "locations", "type": "object[]", "required": false, "description": "卡在原文或代码里的位置", "item_fields": [
+      {"name": "path", "type": "string", "required": false},
+      {"name": "span", "type": "integer[]", "required": false, "description": "[起始行, 结束行]"},
+      {"name": "symbol", "type": "string", "required": false},
+      {"name": "url", "type": "string", "required": false}
+    ]}
+  ],
+  "card_types": [
+    {"id": "source_section", "name": "Source Section", "zh_name": "原文出处", "brief": "原文里支撑判断的一节：文档、小节、定位和用自己的话写的要点。", "fields": [
+      {"name": "document", "type": "text", "required": true, "description": "文档名"},
+      {"name": "section", "type": "text", "required": true, "description": "小节标题或编号"},
+      {"name": "locator", "type": "text", "required": false, "description": "页码、锚点等定位"},
+      {"name": "summary", "type": "text", "required": true, "description": "这一节支撑的要点，用自己的话写，不摘录长段原文"}
+    ]},
+    {"id": "concept", "name": "Concept", "zh_name": "概念", "brief": "一个术语：名称、含义、别名。", "fields": [
+      {"name": "name", "type": "text", "required": true},
+      {"name": "description", "type": "text", "required": true},
+      {"name": "aliases", "type": "string_list", "required": false}
+    ]},
+    {"id": "rule", "name": "Rule", "zh_name": "规则", "brief": "一条规则或建议：内容、适用条件、例外。", "fields": [
+      {"name": "statement", "type": "text", "required": true},
+      {"name": "conditions", "type": "string_list", "required": false},
+      {"name": "exceptions", "type": "string_list", "required": false}
+    ]},
+    {"id": "code_function", "name": "Function", "zh_name": "函数", "brief": "源码里的一个函数：位置与原文，摘录和行号会对照快照核对。", "fields": [
+      {"name": "name", "type": "text", "required": true},
+      {"name": "qualified_name", "type": "text", "required": true},
+      {"name": "path", "type": "file_path", "required": true, "description": "相对源码根目录的路径"},
+      {"name": "span", "type": "object", "required": true, "item_fields": [
+        {"name": "start_line", "type": "number", "required": true},
+        {"name": "end_line", "type": "number", "required": true}
+      ]},
+      {"name": "function_body", "type": "code", "required": true}
+    ]}
+  ]
+}

@@ -1,0 +1,162 @@
+"""Contract tests for book-guide's renderer, built on the minimal fixture (no external platform, no book text).
+
+Run: python3 -m unittest discover -s tests/book-guide
+"""
+import importlib.util
+import json
+import re
+import sys
+import tempfile
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+SKILL = REPO / 'skills/book-guide'
+sys.path.insert(0, str(SKILL / 'scripts'))
+sys.path.insert(0, str(HERE))
+spec = importlib.util.spec_from_file_location('render', SKILL / 'scripts/render.py')
+render = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(render)
+import fixture  # noqa: E402
+
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids, self.links = set(), []
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if 'id' in values:
+            self.ids.add(values['id'])
+        link = values.get('href') or values.get('src')
+        if tag in ('link', 'script', 'a') and link:
+            self.links.append(link)
+
+
+def screen(guide, sid):
+    return next(s for p in guide['pages'] for s in render.screens(p) if s['id'] == sid)
+
+
+class ContractTests(unittest.TestCase):
+    def setUp(self):
+        self.guide = fixture.guide()
+
+    def rejects(self, pattern):
+        with self.assertRaisesRegex(ValueError, pattern):
+            render.validate(self.guide)
+
+    def test_fixture_validates(self):
+        render.validate(self.guide)
+
+    def test_only_book_organization(self):
+        self.guide['organization'] = 'object'
+        self.rejects('organization 必须是 book')
+
+    def test_evidence_mode_values(self):
+        self.guide['evidence_mode'] = 'repo'
+        self.rejects('evidence_mode')
+
+    def test_source_mode_may_cite_the_document(self):
+        screen(self.guide, 'indent')['description'] = '原文第一节说：每级缩进用四个空格。'
+        render.validate(self.guide)
+
+    def test_platform_mode_hides_the_document(self):
+        self.guide['evidence_mode'] = 'platform'
+        screen(self.guide, 'indent')['description'] = '书中说：每级缩进用四个空格。'
+        with self.assertRaises(ValueError):
+            render.validate(self.guide)
+
+    def test_unknown_card_type_is_rejected(self):
+        self.guide['knowledge']['cards']['concept/hanging-indent']['type'] = 'made_up'
+        with self.assertRaises(ValueError):
+            render.validate(self.guide)
+
+    def test_card_fields_follow_dictionary(self):
+        del self.guide['knowledge']['cards']['source_section/indentation']['fields']['section']
+        with self.assertRaises(ValueError):
+            render.validate(self.guide)
+
+    def test_claim_must_root_on_known_card(self):
+        screen(self.guide, 'indent')['evidence'][0]['roots'] = ['concept/missing']
+        with self.assertRaises(ValueError):
+            render.validate(self.guide)
+
+    def test_unknown_component_is_rejected(self):
+        screen(self.guide, 'indent')['component']['type'] = 'placement-lab'
+        with self.assertRaises(ValueError):
+            render.validate(self.guide)
+
+    def test_every_screen_needs_an_objective(self):
+        del screen(self.guide, 'indent')['objective']
+        with self.assertRaises(ValueError):
+            render.validate(self.guide)
+
+    def test_duplicate_screen_is_rejected(self):
+        page = next(p for p in self.guide['pages'] if p['id'] == 'layout')
+        page['storylines'][0]['screens'].append(dict(screen(self.guide, 'indent')))
+        with self.assertRaises(ValueError):
+            render.validate(self.guide)
+
+    def test_broken_target_is_rejected(self):
+        self.guide['pages'][0]['entries'][0]['target'] = {'page': 'layout', 'screen': 'nowhere'}
+        with self.assertRaises(ValueError):
+            render.validate(self.guide)
+
+    def test_missing_concept_page_is_rejected(self):
+        self.guide['concepts']['hanging']['screen'] = 'nowhere'
+        with self.assertRaises(ValueError):
+            render.validate(self.guide)
+
+    def test_cards_dictionary_is_replaceable(self):
+        cards = json.loads((SKILL / 'templates/cards.json').read_text(encoding='utf-8'))
+        cards['card_types'] = [t for t in cards['card_types'] if t['id'] != 'concept']
+        with tempfile.TemporaryDirectory() as tmp:
+            alt = Path(tmp) / 'cards.json'
+            alt.write_text(json.dumps(cards, ensure_ascii=False), encoding='utf-8')
+            saved = render.CARDS
+            render.CARDS = alt
+            try:
+                with self.assertRaises(ValueError):
+                    render.validate(self.guide)
+            finally:
+                render.CARDS = saved
+
+
+class RenderTests(unittest.TestCase):
+    def test_render_is_self_consistent(self):
+        guide = fixture.guide()
+        render.validate(guide)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            render.render(guide, out)
+            pages = {p['id'] for p in guide['pages']}
+            for pid in pages:
+                self.assertTrue((out / f'{pid}.html').is_file(), pid)
+            for html in out.glob('*.html'):
+                text = html.read_text(encoding='utf-8')
+                parser = Links()
+                parser.feed(text)
+                for link in parser.links:
+                    if re.match(r'^(https?:|mailto:|data:|#)', link):
+                        continue
+                    target = link.split('#')[0].split('?')[0]
+                    self.assertTrue((out / target).exists(), f'{html.name} → {link}')
+                self.assertIn('class="theme-toggle"', text)
+                self.assertIn(guide['name'], text)
+                for word in ('co' + 'kep', 'Ku' + 'bernetes', 'Ki' + 'ada'):
+                    self.assertNotIn(word, text, f'{html.name} 带出了 {word}')
+
+
+class TokenTests(unittest.TestCase):
+    def test_visual_tokens_follow_deck_template(self):
+        spec = importlib.util.spec_from_file_location('check_tokens', SKILL / 'scripts/check_tokens.py')
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertEqual(mod.main(), 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

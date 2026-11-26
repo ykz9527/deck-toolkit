@@ -1,0 +1,2111 @@
+{
+ "version": 2,
+ "name": "pep8-layout",
+ "title": "Python 代码风格指南",
+ "organization": "book",
+ "evidence_mode": "source",
+ "map_page": "overview",
+ "sources": {
+  "pep8": {
+   "kind": "external",
+   "title": "PEP 8 – Style Guide for Python Code",
+   "url": "https://peps.python.org/pep-0008/"
+  }
+ },
+ "knowledge": {
+  "cards": {
+   "source_section/intro-scope": {
+    "id": "source_section/intro-scope",
+    "type": "source_section",
+    "name": "Introduction",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Introduction",
+     "locator": "第 1 段",
+     "summary": "文档为标准库里的 Python 代码规定编码约定；C 实现里的 C 代码另有配套 PEP"
+    }
+   },
+   "source_section/intro-origin": {
+    "id": "source_section/intro-origin",
+    "type": "source_section",
+    "name": "Introduction",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Introduction",
+     "locator": "第 2 段",
+     "summary": "与 PEP 257 都改编自早期的风格随笔，并吸收了另一份风格指南的内容"
+    }
+   },
+   "source_section/intro-evolve": {
+    "id": "source_section/intro-evolve",
+    "type": "source_section",
+    "name": "Introduction",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Introduction",
+     "locator": "第 3 段",
+     "summary": "约定随时间演变：新惯例被确立，被语言变化淘汰的旧惯例退场"
+    }
+   },
+   "source_section/intro-precedence": {
+    "id": "source_section/intro-precedence",
+    "type": "source_section",
+    "name": "Introduction",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Introduction",
+     "locator": "第 4 段",
+     "summary": "项目自有风格规范与本指南冲突时，该项目内以项目规范为准"
+    }
+   },
+   "source_section/cons-why": {
+    "id": "source_section/cons-why",
+    "type": "source_section",
+    "name": "A Foolish Consistency…",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "A Foolish Consistency…",
+     "locator": "第 1 段",
+     "summary": "代码被读的次数远多于写；约定为提升可读性并让各类代码一致"
+    }
+   },
+   "source_section/cons-levels": {
+    "id": "source_section/cons-levels",
+    "type": "source_section",
+    "name": "A Foolish Consistency…",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "A Foolish Consistency…",
+     "locator": "第 2 段",
+     "summary": "一致性有三层：与指南、与项目、与同一模块或函数，越近越重要"
+    }
+   },
+   "source_section/cons-judgement": {
+    "id": "source_section/cons-judgement",
+    "type": "source_section",
+    "name": "A Foolish Consistency…",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "A Foolish Consistency…",
+     "locator": "第 3–4 段",
+     "summary": "建议不适用时凭判断；尤其不要为遵守指南而破坏向后兼容"
+    }
+   },
+   "source_section/cons-reasons": {
+    "id": "source_section/cons-reasons",
+    "type": "source_section",
+    "name": "A Foolish Consistency…",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "A Foolish Consistency…",
+     "locator": "第 5 段及四项列表",
+     "summary": "四类可忽略某条建议的理由：更难读、与周围一致、旧代码、兼容旧版本"
+    }
+   },
+   "source_section/indent-four": {
+    "id": "source_section/indent-four",
+    "type": "source_section",
+    "name": "Code Lay-out / Indentation",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Indentation",
+     "locator": "第 1 段",
+     "summary": "每级缩进 4 个空格"
+    }
+   },
+   "source_section/indent-cont": {
+    "id": "source_section/indent-cont",
+    "type": "source_section",
+    "name": "Code Lay-out / Indentation",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Indentation",
+     "locator": "第 2 段",
+     "summary": "续行用括号内隐式续行做垂直对齐，或用悬挂缩进"
+    }
+   },
+   "source_section/indent-hanging": {
+    "id": "source_section/indent-hanging",
+    "type": "source_section",
+    "name": "Code Lay-out / Indentation",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Indentation",
+     "locator": "第 2 段与正误示例",
+     "summary": "悬挂缩进首行不放参数，并要多缩进以便区分"
+    }
+   },
+   "source_section/indent-optional": {
+    "id": "source_section/indent-optional",
+    "type": "source_section",
+    "name": "Code Lay-out / Indentation",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Indentation",
+     "locator": "「4 空格规则对续行是可选的」一段",
+     "summary": "悬挂缩进可以不是 4 个空格"
+    }
+   },
+   "source_section/indent-if": {
+    "id": "source_section/indent-if",
+    "type": "source_section",
+    "name": "Code Lay-out / Indentation",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Indentation",
+     "locator": "multiline if-statements 一段",
+     "summary": "多行 if 条件与代码块缩进冲突，指南不表态，列出可接受的做法"
+    }
+   },
+   "source_section/indent-closing": {
+    "id": "source_section/indent-closing",
+    "type": "source_section",
+    "name": "Code Lay-out / Indentation",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Indentation",
+     "locator": "闭括号两段与示例",
+     "summary": "闭括号可对齐上一行首个非空白字符，或对齐起头行的首字符"
+    }
+   },
+   "source_section/tabs": {
+    "id": "source_section/tabs",
+    "type": "source_section",
+    "name": "Code Lay-out / Tabs or Spaces?",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Tabs or Spaces?",
+     "locator": "全节",
+     "summary": "首选空格；制表符只为与既有代码一致；Python 不允许混用"
+    }
+   },
+   "source_section/len-limit": {
+    "id": "source_section/len-limit",
+    "type": "source_section",
+    "name": "Code Lay-out / Maximum Line Length",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Maximum Line Length",
+     "locator": "前两段",
+     "summary": "行长 79，docstring 与注释 72"
+    }
+   },
+   "source_section/len-why": {
+    "id": "source_section/len-why",
+    "type": "source_section",
+    "name": "Code Lay-out / Maximum Line Length",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Maximum Line Length",
+     "locator": "第 3–4 段",
+     "summary": "限制宽度便于并排打开与评审；79/72 避免在 80 列窗口折行；工具默认折行破坏结构"
+    }
+   },
+   "source_section/len-team": {
+    "id": "source_section/len-team",
+    "type": "source_section",
+    "name": "Code Lay-out / Maximum Line Length",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Maximum Line Length",
+     "locator": "第 5–6 段",
+     "summary": "团队一致同意可放宽到 99，注释与 docstring 仍 72；标准库仍 79/72"
+    }
+   },
+   "source_section/len-wrap": {
+    "id": "source_section/len-wrap",
+    "type": "source_section",
+    "name": "Code Lay-out / Maximum Line Length",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Maximum Line Length",
+     "locator": "第 7–8 段与 with 示例",
+     "summary": "首选括号隐式续行；反斜杠在 3.10 前的多个 with 与 assert 上仍可能合适"
+    }
+   },
+   "source_section/binop": {
+    "id": "source_section/binop",
+    "type": "source_section",
+    "name": "Code Lay-out / Should a Line Break Before or After a Binary Operator?",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Should a Line Break Before or After a Binary Operator?",
+     "locator": "全节",
+     "summary": "传统在运算符后断行有碍可读；数学排版在运算符前断行；新代码建议前断行"
+    }
+   },
+   "source_section/blank-lines": {
+    "id": "source_section/blank-lines",
+    "type": "source_section",
+    "name": "Code Lay-out / Blank Lines",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Blank Lines",
+     "locator": "全节",
+     "summary": "顶层定义前后两空行，方法一空行；额外空行节制；换页符的用法与局限"
+    }
+   },
+   "source_section/encoding": {
+    "id": "source_section/encoding",
+    "type": "source_section",
+    "name": "Code Lay-out / Source File Encoding",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Source File Encoding",
+     "locator": "全节",
+     "summary": "UTF-8 且不写声明；非 ASCII 节制；标识符只用 ASCII 并尽量用英文单词"
+    }
+   },
+   "source_section/imp-lines": {
+    "id": "source_section/imp-lines",
+    "type": "source_section",
+    "name": "Code Lay-out / Imports",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Imports",
+     "locator": "第 1 条",
+     "summary": "通常一行一个导入；from 导入多个名字可以"
+    }
+   },
+   "source_section/imp-order": {
+    "id": "source_section/imp-order",
+    "type": "source_section",
+    "name": "Code Lay-out / Imports",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Imports",
+     "locator": "第 2 条",
+     "summary": "导入放文件顶部，分标准库、第三方、本地三组，组间空行"
+    }
+   },
+   "source_section/imp-abs": {
+    "id": "source_section/imp-abs",
+    "type": "source_section",
+    "name": "Code Lay-out / Imports",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Imports",
+     "locator": "第 3 条",
+     "summary": "推荐绝对导入；显式相对导入可接受；标准库一律绝对"
+    }
+   },
+   "source_section/imp-class": {
+    "id": "source_section/imp-class",
+    "type": "source_section",
+    "name": "Code Lay-out / Imports",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Imports",
+     "locator": "第 4 条",
+     "summary": "导入类通常可直接写类名；名字冲突时改导入模块"
+    }
+   },
+   "source_section/imp-star": {
+    "id": "source_section/imp-star",
+    "type": "source_section",
+    "name": "Code Lay-out / Imports",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Imports",
+     "locator": "第 5 条",
+     "summary": "避免通配符导入；唯一站得住的用法是重新发布内部接口"
+    }
+   },
+   "source_section/dunder": {
+    "id": "source_section/dunder",
+    "type": "source_section",
+    "name": "Code Lay-out / Module Level Dunder Names",
+    "fields": {
+     "document": "PEP 8 – Style Guide for Python Code",
+     "section": "Code Lay-out / Module Level Dunder Names",
+     "locator": "全节",
+     "summary": "dunder 名放在 docstring 之后、除 future 之外的导入之前"
+    }
+   },
+   "rule/line-limits": {
+    "id": "rule/line-limits",
+    "type": "rule",
+    "name": "line-limits",
+    "fields": {
+     "statement": "标准库的代码行最多 79 个字符，成段的 docstring 与注释最多 72 个字符",
+     "conditions": [
+      "标准库保守，要求遵守"
+     ],
+     "exceptions": [
+      "团队一致同意且代码主要由该团队维护时，代码行可放宽到 99；注释与 docstring 仍为 72"
+     ]
+    }
+   },
+   "rule/continuation": {
+    "id": "rule/continuation",
+    "type": "rule",
+    "name": "continuation",
+    "fields": {
+     "statement": "超长的行首选括号、方括号、花括号内的隐式续行，而不是反斜杠",
+     "exceptions": [
+      "Python 3.10 之前多个 with 语句、assert 语句，反斜杠仍可能合适"
+     ]
+    }
+   },
+   "rule/break-before": {
+    "id": "rule/break-before",
+    "type": "rule",
+    "name": "break-before",
+    "fields": {
+     "statement": "新代码建议在二元运算符之前断行；前后都允许，但在局部要一致"
+    }
+   },
+   "rule/dunder-order": {
+    "id": "rule/dunder-order",
+    "type": "rule",
+    "name": "dunder-order",
+    "fields": {
+     "statement": "模块级 dunder 放在模块 docstring 之后、除 from __future__ 外的所有导入之前",
+     "conditions": [
+      "future 导入必须在除 docstring 之外的任何代码之前"
+     ]
+    }
+   }
+  },
+  "provenance": {
+   "source_section/intro-scope": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/intro-origin": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/intro-evolve": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/intro-precedence": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/cons-why": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/cons-levels": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/cons-judgement": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/cons-reasons": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/indent-four": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/indent-cont": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/indent-hanging": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/indent-optional": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/indent-if": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/indent-closing": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/tabs": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/len-limit": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/len-why": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/len-team": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/len-wrap": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/binop": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/blank-lines": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/encoding": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/imp-lines": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/imp-order": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/imp-abs": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/imp-class": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/imp-star": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "source_section/dunder": {
+    "origin": "人工整理自 PEP 8 原文（公有领域）",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "rule/line-limits": {
+    "origin": "由原文出处归纳",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "rule/continuation": {
+    "origin": "由原文出处归纳",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "rule/break-before": {
+    "origin": "由原文出处归纳",
+    "sources": [
+     "pep8"
+    ]
+   },
+   "rule/dunder-order": {
+    "origin": "由原文出处归纳",
+    "sources": [
+     "pep8"
+    ]
+   }
+  },
+  "edges": {
+   "e-line-limits": {
+    "from": "rule/line-limits",
+    "to": "source_section/len-limit",
+    "kind": "derived",
+    "relation": "summarizes",
+    "reason": "规则卡是对该处原文的归纳",
+    "trace": "forward"
+   },
+   "e-continuation": {
+    "from": "rule/continuation",
+    "to": "source_section/len-wrap",
+    "kind": "derived",
+    "relation": "summarizes",
+    "reason": "规则卡是对该处原文的归纳",
+    "trace": "forward"
+   },
+   "e-break-before": {
+    "from": "rule/break-before",
+    "to": "source_section/binop",
+    "kind": "derived",
+    "relation": "summarizes",
+    "reason": "规则卡是对该处原文的归纳",
+    "trace": "forward"
+   },
+   "e-dunder-order": {
+    "from": "rule/dunder-order",
+    "to": "source_section/dunder",
+    "kind": "derived",
+    "relation": "summarizes",
+    "reason": "规则卡是对该处原文的归纳",
+    "trace": "forward"
+   }
+  }
+ },
+ "terminology": {
+  "line-length": {
+   "label": "行长",
+   "aliases": [
+    "行宽",
+    "每行宽度"
+   ]
+  },
+  "hanging-indent": {
+   "label": "悬挂缩进",
+   "aliases": [
+    "悬垂缩进",
+    "悬挂式缩进"
+   ]
+  },
+  "wildcard-import": {
+   "label": "通配符导入",
+   "aliases": [
+    "星号导入"
+   ]
+  }
+ },
+ "concepts": {
+  "line-length": {
+   "label": "行长",
+   "page": "line-length",
+   "screen": "limit-reasons",
+   "category": "foundation"
+  },
+  "hanging-indent": {
+   "label": "悬挂缩进",
+   "page": "indentation",
+   "screen": "hanging-rules",
+   "category": "foundation"
+  },
+  "wildcard-import": {
+   "label": "通配符导入",
+   "page": "imports",
+   "screen": "wildcard",
+   "category": "foundation"
+  }
+ },
+ "references": {
+  "binary-op-break": {
+   "label": "在二元运算符前还是后断行",
+   "kind": "see-also",
+   "page": "line-length",
+   "screen": "binary-operator"
+  },
+  "dunder-names": {
+   "label": "模块级 dunder 名",
+   "kind": "see-also",
+   "page": "imports",
+   "screen": "dunder-position"
+  }
+ },
+ "mainline": [
+  {
+   "label": "代码布局",
+   "start": "scope"
+  }
+ ],
+ "pages": [
+  {
+   "id": "index",
+   "kind": "home",
+   "title": "Python 代码风格指南",
+   "subtitle": "一份给标准库代码立的约定",
+   "home_intro": "代码被阅读的次数远多于被编写的次数。这份指南为标准库里的 Python 代码规定编码约定，让各处的代码读起来更顺、更一致。\n它也提醒你，约定是为可读性服务的，什么时候可以不照办，同样要有判断。",
+   "entries": [
+    {
+     "title": "开始",
+     "description": "从指南的定位与一致性原则读起",
+     "target": {
+      "page": "scope",
+      "screen": "purpose"
+     }
+    }
+   ]
+  },
+  {
+   "id": "scope",
+   "kind": "detail",
+   "title": "指南的定位与一致性",
+   "subtitle": "它管哪些代码，以及什么时候可以不照办",
+   "parent": "index",
+   "summary": "定位、一致性与何时不必照办",
+   "storylines": [
+    {
+     "subject": "这份指南管什么",
+     "screens": [
+      {
+       "id": "purpose",
+       "role": "overview",
+       "nav": "适用范围",
+       "title": "这份指南管什么",
+       "objective": "读者明白 PEP 8 是标准库的编码约定，会随语言演变，并让位于项目自己的规范",
+       "description": "这份指南为 Python 主发行版的标准库代码规定编码约定，并会随语言的变化增删。项目有自己的风格规范时，两者冲突，以该项目的规范为准。",
+       "component": {
+        "type": "reference-table",
+        "rows": [
+         {
+          "label": "适用对象",
+          "text": "标准库里的 Python 代码；C 实现里的 C 代码另有配套的 PEP 7"
+         },
+         {
+          "label": "来历",
+          "text": "与讲 docstring 的 PEP 257 同出一源：早期的一篇风格随笔，加上另一份风格指南的部分内容"
+         },
+         {
+          "label": "演变",
+          "text": "新的惯例被确立；被语言自身的变化淘汰的旧惯例随之退场"
+         },
+         {
+          "label": "与项目规范冲突",
+          "text": "在该项目内，以项目自己的规范为准"
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "这份指南为 Python 主发行版的标准库代码规定编码约定，并会随语言的变化增删。",
+         "roots": [
+          "source_section/intro-evolve"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "项目有自己的风格规范时，两者冲突，以该项目的规范为准。",
+         "roots": [
+          "source_section/intro-precedence"
+         ],
+         "edges": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "subject": "一致性比条文重要",
+     "screens": [
+      {
+       "id": "consistency-levels",
+       "role": "rule",
+       "nav": "一致性的三层",
+       "title": "越近的一致越重要",
+       "objective": "读者明白一致性有范围之分：模块或函数内部最优先，其次项目，最后才是指南本身",
+       "description": "指南的出发点是代码被阅读的次数远多于被编写的次数，所以各条约定都为可读性服务，并让各类 Python 代码保持统一。一致性分远近三层：与本指南一致很重要，与所在项目一致更重要，与同一个模块或函数内部一致最重要。",
+       "component": {
+        "type": "containment",
+        "states": [
+         {
+          "label": "一致性的范围",
+          "title": "范围越小，越要一致",
+          "tree": {
+           "label": "与本指南一致（重要）",
+           "children": [
+            {
+             "label": "与所在项目一致（更重要）",
+             "children": [
+              {
+               "label": "与同一模块或函数一致（最重要）",
+               "children": []
+              }
+             ]
+            }
+           ]
+          }
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "指南的出发点是代码被阅读的次数远多于被编写的次数，所以各条约定都为可读性服务，并让各类 Python 代码保持统一。",
+         "roots": [
+          "source_section/cons-why"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "一致性分远近三层：与本指南一致很重要，与所在项目一致更重要，与同一个模块或函数内部一致最重要。",
+         "roots": [
+          "source_section/cons-levels"
+         ],
+         "edges": []
+        }
+       ]
+      },
+      {
+       "id": "when-to-deviate",
+       "role": "rule",
+       "nav": "何时不必照办",
+       "title": "建议不适用时凭判断",
+       "objective": "读者知道指南不是机械条文：建议不适用时可以不照办，但不要为遵守它而破坏向后兼容",
+       "description": "一致不等于死守：建议不适用时要凭判断，可以多看别处的例子，拿不准就开口问。但不要仅仅为了遵守本指南而破坏向后兼容。此外还有四类忽略某条建议的正当理由。",
+       "component": {
+        "type": "reference-table",
+        "rows": [
+         {
+          "label": "更难读",
+          "text": "照做会让代码更难读，即使读的人早已习惯遵循本指南的代码"
+         },
+         {
+          "label": "与周围一致",
+          "text": "要与周围同样不符合建议的代码保持一致（可能出于历史原因）；这也是顺手清理他人遗留问题的机会"
+         },
+         {
+          "label": "旧代码",
+          "text": "代码早于这条建议出现，又没有别的理由需要改动它"
+         },
+         {
+          "label": "兼容旧版本",
+          "text": "代码必须兼容不支持该建议所推荐特性的较老 Python"
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "一致不等于死守：建议不适用时要凭判断，可以多看别处的例子，拿不准就开口问。",
+         "roots": [
+          "source_section/cons-judgement"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "但不要仅仅为了遵守本指南而破坏向后兼容。",
+         "roots": [
+          "source_section/cons-judgement"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c3",
+         "quote": "此外还有四类忽略某条建议的正当理由。",
+         "roots": [
+          "source_section/cons-reasons"
+         ],
+         "edges": []
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "next": {
+    "bridge": "弄清指南的定位之后，先看代码布局里最基本的一项：缩进。",
+    "label": "缩进与续行",
+    "target": {
+     "page": "indentation",
+     "screen": "four-spaces"
+    }
+   }
+  },
+  {
+   "id": "indentation",
+   "kind": "detail",
+   "title": "缩进与续行",
+   "subtitle": "每级缩进多宽，续行怎样对齐，制表符放在哪里",
+   "parent": "scope",
+   "summary": "缩进、续行与制表符",
+   "storylines": [
+    {
+     "subject": "缩进与续行",
+     "screens": [
+      {
+       "id": "four-spaces",
+       "role": "rule",
+       "nav": "缩进宽度与续行",
+       "title": "每级 4 个空格，续行两种对齐法",
+       "objective": "读者记住缩进宽度，并分清续行的两种对齐方式",
+       "description": "每级缩进用 4 个空格。续行有两种对齐法：借括号内的隐式续行做垂直对齐，或者采用[[hanging-indent|悬挂缩进]]。",
+       "component": {
+        "type": "reference-table",
+        "rows": [
+         {
+          "label": "缩进宽度",
+          "text": "每一级缩进 4 个空格"
+         },
+         {
+          "label": "垂直对齐",
+          "text": "续行对齐到开括号之后的第一个元素，括号、方括号、花括号内都靠隐式续行拼接成一行"
+         },
+         {
+          "label": "悬挂缩进",
+          "text": "开括号后立刻换行，参数从下一行写起，并比外层再缩进一些"
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "每级缩进用 4 个空格。",
+         "roots": [
+          "source_section/indent-four"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "续行有两种对齐法：借括号内的隐式续行做垂直对齐，或者采用[[hanging-indent|悬挂缩进]]。",
+         "roots": [
+          "source_section/indent-cont"
+         ],
+         "edges": []
+        }
+       ]
+      },
+      {
+       "id": "hanging-rules",
+       "role": "definition",
+       "nav": "悬挂缩进的要求",
+       "title": "首行不放参数，续行要缩得看得出",
+       "objective": "读者能判断一种写法是否合乎悬挂缩进的要求，并知道续行缩进宽度不必是 4 个空格",
+       "description": "用悬挂缩进时有两条要求：首行不放任何参数，续行要多缩进一些，让它一眼就能看出是续行。续行的缩进是否取 4 个空格，则是可选的。",
+       "component": {
+        "type": "condition-matrix",
+        "layout": "tabs",
+        "states": [
+         {
+          "label": "括号后换行，续行多缩进一级",
+          "title": "合乎要求的悬挂缩进",
+          "subject": "函数调用的参数",
+          "checks": [
+           {
+            "label": "首行没有参数",
+            "passed": true,
+            "detail": "开括号后直接换行"
+           },
+           {
+            "label": "续行比外层多缩进一级",
+            "passed": true,
+            "detail": "参数与外层语句分得开"
+           }
+          ]
+         },
+         {
+          "label": "首行带参数，续行又不对齐",
+          "title": "违反：首行带了参数",
+          "subject": "函数调用的参数",
+          "checks": [
+           {
+            "label": "首行没有参数",
+            "passed": false,
+            "detail": "首行已有参数，又没有做垂直对齐"
+           }
+          ]
+         },
+         {
+          "label": "def 的续行与函数体同级",
+          "title": "违反：续行与函数体分不开",
+          "subject": "函数定义的参数",
+          "checks": [
+           {
+            "label": "首行没有参数",
+            "passed": true,
+            "detail": "参数从下一行写起"
+           },
+           {
+            "label": "续行比外层多缩进一级",
+            "passed": false,
+            "detail": "缩进与函数体相同，看不出是续行"
+           }
+          ]
+         },
+         {
+          "label": "悬挂缩进只用 2 个空格",
+          "title": "允许：不必是 4 个空格",
+          "subject": "函数调用的参数",
+          "checks": [
+           {
+            "label": "首行没有参数",
+            "passed": true,
+            "detail": "开括号后直接换行"
+           },
+           {
+            "label": "续行比外层多缩进一级",
+            "passed": true,
+            "detail": "示例里用的是 2 个空格"
+           }
+          ]
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "用悬挂缩进时有两条要求：首行不放任何参数，续行要多缩进一些，让它一眼就能看出是续行。",
+         "roots": [
+          "source_section/indent-hanging"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "续行的缩进是否取 4 个空格，则是可选的。",
+         "roots": [
+          "source_section/indent-optional"
+         ],
+         "edges": []
+        }
+       ]
+      },
+      {
+       "id": "if-continuation",
+       "role": "rule",
+       "nav": "多行 if 条件",
+       "title": "续行缩进撞上代码块缩进",
+       "objective": "读者知道多行 if 条件为何会和代码块缩进冲突，以及指南没有指定唯一的解法",
+       "description": "多行 if 条件有一个视觉冲突：关键字 if、一个空格再加开括号，天然让续行缩进 4 格，而这与 if 内部代码块的缩进相同。指南对此没有明确立场，下面三种做法都可以接受，但不限于此。断行位置与二元运算符的关系见[[binary-op-break|在二元运算符前还是后断行]]。",
+       "component": {
+        "type": "reference-table",
+        "rows": [
+         {
+          "label": "不额外缩进",
+          "text": "条件续行与代码块缩进相同，不做区分"
+         },
+         {
+          "label": "加一行注释",
+          "text": "在代码块首行写一条注释，在支持语法高亮的编辑器里形成一点区分"
+         },
+         {
+          "label": "条件续行多缩进",
+          "text": "给条件的续行再多缩进一些，与代码块拉开"
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "多行 if 条件有一个视觉冲突：关键字 if、一个空格再加开括号，天然让续行缩进 4 格，而这与 if 内部代码块的缩进相同。",
+         "roots": [
+          "source_section/indent-if"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "指南对此没有明确立场，下面三种做法都可以接受，但不限于此。",
+         "roots": [
+          "source_section/indent-if"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c3",
+         "quote": "断行位置与二元运算符的关系见[[binary-op-break|在二元运算符前还是后断行]]。",
+         "roots": [
+          "source_section/binop"
+         ],
+         "edges": []
+        }
+       ]
+      },
+      {
+       "id": "closing-bracket",
+       "role": "rule",
+       "nav": "闭括号的位置",
+       "title": "闭括号对齐哪里都行",
+       "objective": "读者看出闭括号的两种放法各自对齐到哪一列，并知道两种都被认可",
+       "description": "多行结构的闭括号有两种放法：对齐上一行的第一个非空白字符，或者对齐起头那一行的第一个字符。指南认可这两种放法，没有要求二选一。",
+       "component": {
+        "type": "scene",
+        "machine": "select",
+        "argues": "闭括号的两种放法只差一列：一个与元素列对齐，一个与起头行对齐，哪种都合规。",
+        "states": [
+         {
+          "key": "under-last",
+          "label": "对齐上一行首字符",
+          "text": "闭括号与上一行第一个非空白字符同列，和元素排成一条竖线。"
+         },
+         {
+          "key": "under-start",
+          "label": "对齐起头行",
+          "text": "闭括号回到起头那一行的第一个字符所在的列，与 my_list 排成一条竖线。"
+         }
+        ],
+        "svg": "<svg viewBox=\"0 0 640 230\" role=\"img\" aria-label=\"闭括号的两种位置\"><rect class=\"sc-box\" x=\"20\" y=\"16\" width=\"320\" height=\"190\" rx=\"10\"/><text class=\"sc-sub sc-mono\" x=\"44\" y=\"62\">my_list = [</text><text class=\"sc-sub sc-mono\" x=\"84\" y=\"94\">1, 2, 3,</text><text class=\"sc-sub sc-mono\" x=\"84\" y=\"126\">4, 5, 6,</text><path data-k=\"under-last\" class=\"sc-hot-line\" d=\"M 80 76 L 80 168\"/><text data-k=\"under-last\" class=\"sc-text sc-mono\" x=\"84\" y=\"158\">]</text><path data-k=\"under-start\" class=\"sc-hot-line\" d=\"M 40 48 L 40 168\"/><text data-k=\"under-start\" class=\"sc-text sc-mono\" x=\"44\" y=\"158\">]</text><text data-k=\"under-last\" class=\"sc-text\" x=\"370\" y=\"78\">对齐上一行</text><text data-k=\"under-last\" class=\"sc-sub\" x=\"370\" y=\"106\">与元素同一列</text><text data-k=\"under-start\" class=\"sc-text\" x=\"370\" y=\"78\">对齐起头行</text><text data-k=\"under-start\" class=\"sc-sub\" x=\"370\" y=\"106\">与 my_list 同一列</text></svg>",
+        "note": "示意：取自指南里的 my_list 示例"
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "多行结构的闭括号有两种放法：对齐上一行的第一个非空白字符，或者对齐起头那一行的第一个字符。",
+         "roots": [
+          "source_section/indent-closing"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "指南认可这两种放法，没有要求二选一。",
+         "roots": [
+          "source_section/indent-closing"
+         ],
+         "edges": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "subject": "制表符还是空格",
+     "screens": [
+      {
+       "id": "tabs-or-spaces",
+       "role": "rule",
+       "nav": "制表符还是空格",
+       "title": "首选空格，制表符只为保持一致",
+       "objective": "读者知道缩进首选空格，制表符只有一种正当用途，混用则根本不被 Python 允许",
+       "description": "缩进首选空格。制表符只用来与已经用制表符缩进的代码保持一致。Python 不允许在缩进里混用制表符和空格。",
+       "component": {
+        "type": "reference-table",
+        "rows": [
+         {
+          "label": "首选",
+          "text": "空格"
+         },
+         {
+          "label": "例外",
+          "text": "仅当代码已经用制表符缩进，为保持一致才用制表符"
+         },
+         {
+          "label": "不允许",
+          "text": "同一处缩进里混用制表符和空格"
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "缩进首选空格。",
+         "roots": [
+          "source_section/tabs"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "制表符只用来与已经用制表符缩进的代码保持一致。",
+         "roots": [
+          "source_section/tabs"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c3",
+         "quote": "Python 不允许在缩进里混用制表符和空格。",
+         "roots": [
+          "source_section/tabs"
+         ],
+         "edges": []
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "next": {
+    "bridge": "缩进定下来之后，还要约束一行写多长，以及超长时怎样折行。",
+    "label": "行长与折行",
+    "target": {
+     "page": "line-length",
+     "screen": "limit-reasons"
+    }
+   }
+  },
+  {
+   "id": "line-length",
+   "kind": "detail",
+   "title": "行长与折行",
+   "subtitle": "行长上限、放宽的条件、折行方式与运算符断行",
+   "parent": "scope",
+   "summary": "行长、折行与运算符断行",
+   "storylines": [
+    {
+     "subject": "行长上限",
+     "screens": [
+      {
+       "id": "limit-reasons",
+       "role": "definition",
+       "nav": "行长上限",
+       "title": "79 与 72 的由来",
+       "objective": "读者记住行长的两个数，并明白限制宽度的理由",
+       "description": "标准库把行长限定为每行最多 79 个字符，成段的 docstring 与注释限定为 72 个字符。限制宽度，才能在屏幕上并排打开几个文件，评审工具也常把两个版本分成左右两栏。这两个数还是为了在 80 列的窗口里不折行；工具默认的折行会打乱代码的视觉结构，有的网页工具甚至不提供动态折行。",
+       "component": {
+        "type": "reference-table",
+        "rows": [
+         {
+          "label": "并排打开文件",
+          "text": "宽度受限，才能同时开几个文件"
+         },
+         {
+          "label": "代码评审的两栏",
+          "text": "评审工具把新旧两个版本放在相邻的两栏里"
+         },
+         {
+          "label": "80 列窗口",
+          "text": "即使工具在最后一列放折行标记，也不会折行"
+         },
+         {
+          "label": "默认折行",
+          "text": "会破坏代码的视觉结构，让代码更难读"
+         },
+         {
+          "label": "网页工具",
+          "text": "有些根本不提供动态折行"
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "标准库把行长限定为每行最多 79 个字符，成段的 docstring 与注释限定为 72 个字符。",
+         "roots": [
+          "rule/line-limits"
+         ],
+         "edges": [
+          "e-line-limits"
+         ]
+        },
+        {
+         "id": "c2",
+         "quote": "限制宽度，才能在屏幕上并排打开几个文件，评审工具也常把两个版本分成左右两栏。",
+         "roots": [
+          "source_section/len-why"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c3",
+         "quote": "这两个数还是为了在 80 列的窗口里不折行；工具默认的折行会打乱代码的视觉结构，有的网页工具甚至不提供动态折行。",
+         "roots": [
+          "source_section/len-why"
+         ],
+         "edges": []
+        }
+       ]
+      },
+      {
+       "id": "limit-dial",
+       "role": "rule",
+       "nav": "放宽到 99",
+       "title": "团队可以放宽，注释与 docstring 不放",
+       "objective": "读者看到一行的长度落在哪一段，代码行与注释各自是否合规，以及放宽要以团队一致同意为前提",
+       "description": "有的团队更喜欢较长的行；只要代码主要由能就此达成一致的团队维护，可以把代码行的上限放宽到 99 个字符，但注释和 docstring 仍然按 72 个字符折行。标准库保守，仍然要求代码行 79、docstring 与注释 72。",
+       "component": {
+        "type": "scene",
+        "machine": "dial",
+        "argues": "同一个长度对三种行的判定不同：注释最先超限，标准库的代码行次之，只有团队放宽后的代码行能走到 99。",
+        "dial": {
+         "label": "一行的字符数（示意取值）",
+         "min": 60,
+         "max": 110,
+         "step": 1,
+         "value": 72,
+         "unit": "个字符"
+        },
+        "bands": [
+         {
+          "upto": 72,
+          "key": "a",
+          "tone": "ok",
+          "text": "{v} 个字符：代码行、注释与 docstring 都在各自的上限之内。"
+         },
+         {
+          "upto": 79,
+          "key": "b",
+          "tone": "warn",
+          "text": "{v} 个字符：代码行仍在 79 之内，但注释与 docstring 已超过 72。"
+         },
+         {
+          "upto": 99,
+          "key": "c",
+          "tone": "warn",
+          "text": "{v} 个字符：已超过标准库的 79；只有团队一致同意放宽时才能用到 99，注释与 docstring 仍按 72。"
+         },
+         {
+          "upto": 110,
+          "key": "d",
+          "tone": "bad",
+          "text": "{v} 个字符：连放宽后的 99 也超过了。"
+         }
+        ],
+        "svg": "<svg viewBox=\"0 0 640 230\" role=\"img\" aria-label=\"三种行的判定\"><rect class=\"sc-box\" x=\"20\" y=\"14\" width=\"370\" height=\"54\" rx=\"8\"/><text class=\"sc-text\" x=\"36\" y=\"38\">代码行（标准库）</text><text class=\"sc-sub\" x=\"36\" y=\"58\">上限 79 个字符</text><rect class=\"sc-box\" x=\"20\" y=\"88\" width=\"370\" height=\"54\" rx=\"8\"/><text class=\"sc-text\" x=\"36\" y=\"112\">注释与 docstring</text><text class=\"sc-sub\" x=\"36\" y=\"132\">上限 72 个字符</text><rect class=\"sc-box\" x=\"20\" y=\"162\" width=\"370\" height=\"54\" rx=\"8\"/><text class=\"sc-text\" x=\"36\" y=\"186\">代码行（团队放宽后）</text><text class=\"sc-sub\" x=\"36\" y=\"206\">上限 99 个字符</text><g data-k=\"a b\"><rect class=\"sc-ok\" x=\"420\" y=\"14\" width=\"200\" height=\"54\" rx=\"8\"/><text class=\"sc-text\" x=\"450\" y=\"47\">在限内</text></g><g data-k=\"c d\"><rect class=\"sc-bad\" x=\"420\" y=\"14\" width=\"200\" height=\"54\" rx=\"8\"/><text class=\"sc-text\" x=\"450\" y=\"47\">超出上限</text></g><g data-k=\"a\"><rect class=\"sc-ok\" x=\"420\" y=\"88\" width=\"200\" height=\"54\" rx=\"8\"/><text class=\"sc-text\" x=\"450\" y=\"121\">在限内</text></g><g data-k=\"b c d\"><rect class=\"sc-bad\" x=\"420\" y=\"88\" width=\"200\" height=\"54\" rx=\"8\"/><text class=\"sc-text\" x=\"450\" y=\"121\">超出上限</text></g><g data-k=\"a b c\"><rect class=\"sc-ok\" x=\"420\" y=\"162\" width=\"200\" height=\"54\" rx=\"8\"/><text class=\"sc-text\" x=\"450\" y=\"195\">在限内</text></g><g data-k=\"d\"><rect class=\"sc-bad\" x=\"420\" y=\"162\" width=\"200\" height=\"54\" rx=\"8\"/><text class=\"sc-text\" x=\"450\" y=\"195\">超出上限</text></g></svg>",
+        "note": "示意：滑块取值只用来演示分段"
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "有的团队更喜欢较长的行；只要代码主要由能就此达成一致的团队维护，可以把代码行的上限放宽到 99 个字符，但注释和 docstring 仍然按 72 个字符折行。",
+         "roots": [
+          "source_section/len-team"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "标准库保守，仍然要求代码行 79、docstring 与注释 72。",
+         "roots": [
+          "source_section/len-team"
+         ],
+         "edges": []
+        }
+       ]
+      },
+      {
+       "id": "wrap-how",
+       "role": "rule",
+       "nav": "怎样折行",
+       "title": "括号优先，反斜杠只剩几种情形",
+       "objective": "读者知道折行首选括号隐式续行，并认得反斜杠仍可能合适的情形",
+       "description": "超长的行首选括号、方括号、花括号内的隐式续行，把表达式用括号包起来，优先于反斜杠。反斜杠有时仍然合适：Python 3.10 之前，多个 with 语句无法隐式续行，assert 语句也是这样的一例；此时要把续行缩进到合适的位置。",
+       "component": {
+        "type": "condition-matrix",
+        "layout": "grid",
+        "verdicts": {
+         "yes": "可用",
+         "no": "不用",
+         "unknown": "原文未说"
+        },
+        "states": [
+         {
+          "label": "一般的长表达式",
+          "title": "一般情形",
+          "subject": "超长的行",
+          "checks": [
+           {
+            "label": "括号隐式续行",
+            "passed": true,
+            "detail": "首选，优先于反斜杠"
+           },
+           {
+            "label": "反斜杠续行",
+            "passed": false,
+            "detail": "括号能解决时不用它"
+           }
+          ]
+         },
+         {
+          "label": "3.10 之前的多个 with",
+          "title": "较早的 with",
+          "subject": "多个 with 语句",
+          "checks": [
+           {
+            "label": "括号隐式续行",
+            "passed": false,
+            "detail": "当时的 with 无法隐式续行"
+           },
+           {
+            "label": "反斜杠续行",
+            "passed": true,
+            "detail": "这种情形下可以接受"
+           }
+          ]
+         },
+         {
+          "label": "assert 语句",
+          "title": "assert",
+          "subject": "assert 语句",
+          "checks": [
+           {
+            "label": "括号隐式续行",
+            "passed": null,
+            "detail": "只说反斜杠可能合适"
+           },
+           {
+            "label": "反斜杠续行",
+            "passed": true,
+            "detail": "同样可能合适"
+           }
+          ]
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "超长的行首选括号、方括号、花括号内的隐式续行，把表达式用括号包起来，优先于反斜杠。",
+         "roots": [
+          "rule/continuation"
+         ],
+         "edges": [
+          "e-continuation"
+         ]
+        },
+        {
+         "id": "c2",
+         "quote": "反斜杠有时仍然合适：Python 3.10 之前，多个 with 语句无法隐式续行，assert 语句也是这样的一例；此时要把续行缩进到合适的位置。",
+         "roots": [
+          "rule/continuation"
+         ],
+         "edges": [
+          "e-continuation"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "subject": "在二元运算符前还是后断行",
+     "screens": [
+      {
+       "id": "binary-operator",
+       "role": "rule",
+       "nav": "运算符前后断行",
+       "title": "新代码建议在运算符之前断行",
+       "objective": "读者看出在运算符之后断行为何费眼，以及为何转向运算符之前断行",
+       "description": "几十年来惯例是在二元运算符之后断行，但这会伤害可读性：运算符散在不同的列，又离自己的操作数很远，眼睛得多花力气分辨哪些项相加、哪些项相减。数学排版的传统相反：行间公式总在二元运算之前断行，把它带进代码，运算符与操作数更容易对上。Python 里前后断行都允许，只要在局部保持一致；新代码建议采用前断行。",
+       "component": {
+        "type": "layers",
+        "relation": "change",
+        "rows": [
+         "运算符所在的位置",
+         "读代码时的负担",
+         "做法的来由"
+        ],
+        "stacks": [
+         {
+          "title": "传统：在运算符之后断行",
+          "layers": [
+           {
+            "label": "位置",
+            "text": "运算符留在上一行末尾",
+            "tone": "muted"
+           },
+           {
+            "label": "读起来",
+            "text": "运算符散在各列，离操作数远，要多花眼力分辨相加与相减",
+            "tone": "muted"
+           },
+           {
+            "label": "来由",
+            "text": "几十年来推荐的写法",
+            "tone": "muted"
+           }
+          ]
+         },
+         {
+          "title": "建议：在运算符之前断行",
+          "layers": [
+           {
+            "label": "位置",
+            "text": "运算符排在新一行行首，紧贴它的操作数",
+            "tone": "new",
+            "badge": "新代码"
+           },
+           {
+            "label": "读起来",
+            "text": "运算符与操作数容易对上",
+            "tone": "new"
+           },
+           {
+            "label": "来由",
+            "text": "沿用数学排版：行间公式在二元运算之前断行",
+            "tone": "new"
+           }
+          ]
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "几十年来惯例是在二元运算符之后断行，但这会伤害可读性：运算符散在不同的列，又离自己的操作数很远，眼睛得多花力气分辨哪些项相加、哪些项相减。",
+         "roots": [
+          "source_section/binop"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "数学排版的传统相反：行间公式总在二元运算之前断行，把它带进代码，运算符与操作数更容易对上。",
+         "roots": [
+          "source_section/binop"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c3",
+         "quote": "Python 里前后断行都允许，只要在局部保持一致；新代码建议采用前断行。",
+         "roots": [
+          "rule/break-before"
+         ],
+         "edges": [
+          "e-break-before"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "next": {
+    "bridge": "行内的布局讲完，再看行与行之间的空行，以及整个文件的编码。",
+    "label": "空行与源文件编码",
+    "target": {
+     "page": "blank-encoding",
+     "screen": "blank-lines"
+    }
+   }
+  },
+  {
+   "id": "blank-encoding",
+   "kind": "detail",
+   "title": "空行与源文件编码",
+   "subtitle": "空行的数量与用法，文件编码与标识符",
+   "parent": "scope",
+   "summary": "空行与源文件编码",
+   "storylines": [
+    {
+     "subject": "空行",
+     "screens": [
+      {
+       "id": "blank-lines",
+       "role": "rule",
+       "nav": "空行",
+       "title": "空行数随嵌套层级而变",
+       "objective": "读者记住顶层定义与方法之间的空行数，并知道额外空行与换页符的用法与局限",
+       "description": "顶层的函数和类定义前后各留两个空行，类里的方法定义前后各留一个空行。相关函数成组时可以节制地多加空行，一连串相关的单行实现之间可以省略空行，函数内部用空行（同样要节制）划分逻辑段落。Python 把换页符 control-L 当作空白，不少工具把它当分页符，可以用来给相关部分分页；但有的编辑器和网页代码查看器不认识它，会显示成别的符号。",
+       "component": {
+        "type": "containment",
+        "states": [
+         {
+          "label": "空行的层级",
+          "title": "越往里，空行越少",
+          "tree": {
+           "label": "源文件",
+           "children": [
+            {
+             "label": "顶层函数、类定义：前后各 2 个空行",
+             "children": [
+              {
+               "label": "类里的方法：前后各 1 个空行",
+               "children": []
+              },
+              {
+               "label": "函数内：少量空行分段",
+               "children": []
+              }
+             ]
+            }
+           ]
+          }
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "顶层的函数和类定义前后各留两个空行，类里的方法定义前后各留一个空行。",
+         "roots": [
+          "source_section/blank-lines"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "相关函数成组时可以节制地多加空行，一连串相关的单行实现之间可以省略空行，函数内部用空行（同样要节制）划分逻辑段落。",
+         "roots": [
+          "source_section/blank-lines"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c3",
+         "quote": "Python 把换页符 control-L 当作空白，不少工具把它当分页符，可以用来给相关部分分页；但有的编辑器和网页代码查看器不认识它，会显示成别的符号。",
+         "roots": [
+          "source_section/blank-lines"
+         ],
+         "edges": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "subject": "源文件编码",
+     "screens": [
+      {
+       "id": "encoding",
+       "role": "rule",
+       "nav": "源文件编码",
+       "title": "UTF-8，非 ASCII 要节制",
+       "objective": "读者知道核心发行版的编码、非 ASCII 字符和标识符各自的规矩",
+       "description": "核心发行版里的代码一律用 UTF-8，且不写编码声明；标准库里只有测试才可以使用其他编码。非 ASCII 字符要节制，最好只用来表示地名和人名；若把它当数据，要避免花哨的 Unicode 符号和字节序标记。标准库里所有标识符必须只用 ASCII，并尽可能使用英文单词，缩写和技术术语常常不是英文；面向全球受众的开源项目也鼓励采用类似的规矩。",
+       "component": {
+        "type": "reference-table",
+        "rows": [
+         {
+          "label": "文件编码",
+          "text": "UTF-8，不写编码声明；非 UTF-8 只用于测试"
+         },
+         {
+          "label": "非 ASCII 字符",
+          "text": "节制，最好只表示地名、人名；当数据时避免花哨符号与字节序标记"
+         },
+         {
+          "label": "标识符",
+          "text": "标准库必须只用 ASCII，并尽量用英文单词"
+         },
+         {
+          "label": "面向全球的项目",
+          "text": "鼓励采用类似的规矩"
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "核心发行版里的代码一律用 UTF-8，且不写编码声明；标准库里只有测试才可以使用其他编码。",
+         "roots": [
+          "source_section/encoding"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "非 ASCII 字符要节制，最好只用来表示地名和人名；若把它当数据，要避免花哨的 Unicode 符号和字节序标记。",
+         "roots": [
+          "source_section/encoding"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c3",
+         "quote": "标准库里所有标识符必须只用 ASCII，并尽可能使用英文单词，缩写和技术术语常常不是英文；面向全球受众的开源项目也鼓励采用类似的规矩。",
+         "roots": [
+          "source_section/encoding"
+         ],
+         "edges": []
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "next": {
+    "bridge": "文件级的约定之外，文件顶部还有一块有固定秩序的区域：导入。",
+    "label": "导入与模块级 dunder 名",
+    "target": {
+     "page": "imports",
+     "screen": "one-per-line"
+    }
+   }
+  },
+  {
+   "id": "imports",
+   "kind": "detail",
+   "title": "导入与模块级 dunder 名",
+   "subtitle": "导入的写法、位置与分组，以及 dunder 名的位置",
+   "parent": "scope",
+   "summary": "导入与 dunder 名的位置",
+   "storylines": [
+    {
+     "subject": "导入",
+     "screens": [
+      {
+       "id": "one-per-line",
+       "role": "rule",
+       "nav": "一行一个导入",
+       "title": "分行导入，from 例外",
+       "objective": "读者记住 import 通常一行一个模块，而 from 导入多个名字没有问题",
+       "description": "通常一行只导入一个模块，不过从同一个模块里导入几个名字，写在一行 from 语句里没有问题。",
+       "component": {
+        "type": "reference-table",
+        "rows": [
+         {
+          "label": "分行写",
+          "text": "import os 与 import sys 各占一行"
+         },
+         {
+          "label": "不这样写",
+          "text": "import sys, os"
+         },
+         {
+          "label": "可以这样写",
+          "text": "from subprocess import Popen, PIPE"
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "通常一行只导入一个模块，不过从同一个模块里导入几个名字，写在一行 from 语句里没有问题。",
+         "roots": [
+          "source_section/imp-lines"
+         ],
+         "edges": []
+        }
+       ]
+      },
+      {
+       "id": "import-order",
+       "role": "rule",
+       "nav": "导入的位置与分组",
+       "title": "放在顶部，分三组",
+       "objective": "读者知道导入放在文件的什么位置，以及三组导入的先后",
+       "description": "导入永远放在文件顶部，在模块注释和 docstring 之后、模块全局变量和常量之前。导入按标准库、相关第三方库、本地应用或库自己的模块三组排列，每两组之间空一行。夹在 docstring 与导入之间的[[dunder-names|模块级 dunder 名]]另有位置规定。",
+       "component": {
+        "type": "reference-table",
+        "rows": [
+         {
+          "label": "位置",
+          "text": "文件顶部：模块注释与 docstring 之后，全局变量与常量之前"
+         },
+         {
+          "label": "第一组",
+          "text": "标准库导入"
+         },
+         {
+          "label": "第二组",
+          "text": "相关的第三方导入"
+         },
+         {
+          "label": "第三组",
+          "text": "本地应用或库自己的导入"
+         },
+         {
+          "label": "组与组之间",
+          "text": "空一行"
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "导入永远放在文件顶部，在模块注释和 docstring 之后、模块全局变量和常量之前。",
+         "roots": [
+          "source_section/imp-order"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "导入按标准库、相关第三方库、本地应用或库自己的模块三组排列，每两组之间空一行。",
+         "roots": [
+          "source_section/imp-order"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c3",
+         "quote": "夹在 docstring 与导入之间的[[dunder-names|模块级 dunder 名]]另有位置规定。",
+         "roots": [
+          "source_section/dunder"
+         ],
+         "edges": []
+        }
+       ]
+      },
+      {
+       "id": "absolute-relative",
+       "role": "rule",
+       "nav": "绝对与相对导入",
+       "title": "首选绝对导入",
+       "objective": "读者能在绝对导入与显式相对导入之间按场合取舍，并知道标准库的要求",
+       "description": "推荐绝对导入：它通常更易读，导入系统配置有误时（比如包里的某个目录落进了 sys.path）通常表现更好，或者至少报错更清楚。显式相对导入是可接受的替代，在包布局复杂、绝对导入会冗长得没有必要时尤其合适。标准库代码应避免复杂的包布局，并一律使用绝对导入。",
+       "component": {
+        "type": "condition-matrix",
+        "layout": "grid",
+        "verdicts": {
+         "yes": "可用",
+         "no": "避免"
+        },
+        "states": [
+         {
+          "label": "一般代码",
+          "title": "一般代码",
+          "subject": "包内的导入",
+          "checks": [
+           {
+            "label": "绝对导入",
+            "passed": true,
+            "detail": "推荐"
+           },
+           {
+            "label": "显式相对导入",
+            "passed": true,
+            "detail": "可接受的替代"
+           }
+          ]
+         },
+         {
+          "label": "包布局复杂",
+          "title": "包布局复杂",
+          "subject": "包内的导入",
+          "checks": [
+           {
+            "label": "绝对导入",
+            "passed": true,
+            "detail": "可能冗长得没有必要"
+           },
+           {
+            "label": "显式相对导入",
+            "passed": true,
+            "detail": "尤其合适"
+           }
+          ]
+         },
+         {
+          "label": "标准库代码",
+          "title": "标准库代码",
+          "subject": "标准库的导入",
+          "checks": [
+           {
+            "label": "绝对导入",
+            "passed": true,
+            "detail": "一律使用"
+           },
+           {
+            "label": "显式相对导入",
+            "passed": false,
+            "detail": "应避免复杂包布局"
+           }
+          ]
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "推荐绝对导入：它通常更易读，导入系统配置有误时（比如包里的某个目录落进了 sys.path）通常表现更好，或者至少报错更清楚。",
+         "roots": [
+          "source_section/imp-abs"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "显式相对导入是可接受的替代，在包布局复杂、绝对导入会冗长得没有必要时尤其合适。",
+         "roots": [
+          "source_section/imp-abs"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c3",
+         "quote": "标准库代码应避免复杂的包布局，并一律使用绝对导入。",
+         "roots": [
+          "source_section/imp-abs"
+         ],
+         "edges": []
+        }
+       ]
+      },
+      {
+       "id": "class-import",
+       "role": "rule",
+       "nav": "导入类",
+       "title": "类名冲突时改导入模块",
+       "objective": "读者知道导入类通常可直接写类名，名字冲突时改为导入模块再限定",
+       "description": "从包含类的模块里导入类时，通常可以直接写 from 模块 import 类名；若这样写造成本地名字冲突，就改为导入模块，再用「模块.类名」引用。",
+       "component": {
+        "type": "reference-table",
+        "rows": [
+         {
+          "label": "名字不冲突",
+          "text": "from myclass import MyClass，from foo.bar.yourclass import YourClass"
+         },
+         {
+          "label": "名字冲突",
+          "text": "import myclass，import foo.bar.yourclass，再用 myclass.MyClass 与 foo.bar.yourclass.YourClass"
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "从包含类的模块里导入类时，通常可以直接写 from 模块 import 类名；若这样写造成本地名字冲突，就改为导入模块，再用「模块.类名」引用。",
+         "roots": [
+          "source_section/imp-class"
+         ],
+         "edges": []
+        }
+       ]
+      },
+      {
+       "id": "wildcard",
+       "role": "definition",
+       "nav": "通配符导入",
+       "title": "避免，只有一种站得住的用法",
+       "objective": "读者知道为什么避免通配符导入，以及唯一说得过去的用法",
+       "description": "应避免通配符导入（from <module> import *）：它让人看不清命名空间里有哪些名字，既让阅读代码的人困惑，也让许多自动化工具困惑。唯一说得过去的用法，是把内部接口重新发布成公开 API 的一部分，比如用可选加速模块里的定义覆盖纯 Python 实现，而事先并不知道会覆盖哪些定义。这样重新发布名字时，公有与内部接口的相关规则仍然适用。",
+       "component": {
+        "type": "reference-table",
+        "rows": [
+         {
+          "label": "为什么避免",
+          "text": "看不清命名空间里有哪些名字，阅读代码的人和许多自动化工具都会被迷惑"
+         },
+         {
+          "label": "唯一站得住的用法",
+          "text": "把内部接口重新发布成公开 API 的一部分"
+         },
+         {
+          "label": "仍然适用",
+          "text": "公有与内部接口的相关规则"
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "应避免通配符导入（from <module> import *）：它让人看不清命名空间里有哪些名字，既让阅读代码的人困惑，也让许多自动化工具困惑。",
+         "roots": [
+          "source_section/imp-star"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c2",
+         "quote": "唯一说得过去的用法，是把内部接口重新发布成公开 API 的一部分，比如用可选加速模块里的定义覆盖纯 Python 实现，而事先并不知道会覆盖哪些定义。",
+         "roots": [
+          "source_section/imp-star"
+         ],
+         "edges": []
+        },
+        {
+         "id": "c3",
+         "quote": "这样重新发布名字时，公有与内部接口的相关规则仍然适用。",
+         "roots": [
+          "source_section/imp-star"
+         ],
+         "edges": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "subject": "模块级 dunder 名",
+     "screens": [
+      {
+       "id": "dunder-position",
+       "role": "rule",
+       "nav": "模块顶部的次序",
+       "title": "dunder 夹在 docstring 与导入之间",
+       "objective": "读者能在一份模块顶部的清单里指出 docstring、future 导入、dunder 与普通导入各自的位置",
+       "description": "模块级 dunder（前后各有两个下划线的名字，如 __all__、__author__、__version__）放在模块 docstring 之后、除 from __future__ 之外的所有导入语句之前。原因是 Python 规定 future 导入必须出现在模块里除 docstring 之外的所有代码之前。",
+       "component": {
+        "type": "manifest",
+        "caption": "示意：模块文件的开头，取自指南里的示例",
+        "sections": [
+         {
+          "id": "doc",
+          "label": "docstring"
+         },
+         {
+          "id": "future",
+          "label": "future 导入"
+         },
+         {
+          "id": "dunder",
+          "label": "dunder 名"
+         },
+         {
+          "id": "imports",
+          "label": "普通导入"
+         }
+        ],
+        "lines": [
+         {
+          "text": "\"\"\"This is the example module.",
+          "section": "doc"
+         },
+         {
+          "text": "",
+          "section": "doc"
+         },
+         {
+          "text": "This module does stuff.",
+          "section": "doc"
+         },
+         {
+          "text": "\"\"\"",
+          "section": "doc"
+         },
+         {
+          "text": ""
+         },
+         {
+          "text": "from __future__ import barry_as_FLUFL",
+          "section": "future"
+         },
+         {
+          "text": ""
+         },
+         {
+          "text": "__all__ = ['a', 'b', 'c']",
+          "section": "dunder"
+         },
+         {
+          "text": "__version__ = '0.1'",
+          "section": "dunder"
+         },
+         {
+          "text": "__author__ = 'Cardinal Biggles'",
+          "section": "dunder"
+         },
+         {
+          "text": ""
+         },
+         {
+          "text": "import os",
+          "section": "imports"
+         },
+         {
+          "text": "import sys",
+          "section": "imports"
+         }
+        ],
+        "notes": [
+         {
+          "id": "doc",
+          "label": "最先是 docstring",
+          "text": "模块 docstring 在最前面，后面的一切都排在它之后。",
+          "from": 0,
+          "to": 3
+         },
+         {
+          "id": "future",
+          "label": "future 导入紧随其后",
+          "text": "Python 要求 future 导入出现在除 docstring 之外的任何代码之前，所以它排在 dunder 前面。",
+          "from": 5,
+          "to": 5
+         },
+         {
+          "id": "dunder",
+          "label": "dunder 在导入之前",
+          "text": "__all__、__version__、__author__ 这类名字放在 docstring 之后，其余导入语句之前。",
+          "from": 7,
+          "to": 9
+         },
+         {
+          "id": "imports",
+          "label": "普通导入殿后",
+          "text": "其余导入排在 dunder 之后。",
+          "from": 11,
+          "to": 12
+         }
+        ]
+       },
+       "evidence": [
+        {
+         "id": "c1",
+         "quote": "模块级 dunder（前后各有两个下划线的名字，如 __all__、__author__、__version__）放在模块 docstring 之后、除 from __future__ 之外的所有导入语句之前。",
+         "roots": [
+          "rule/dunder-order"
+         ],
+         "edges": [
+          "e-dunder-order"
+         ]
+        },
+        {
+         "id": "c2",
+         "quote": "原因是 Python 规定 future 导入必须出现在模块里除 docstring 之外的所有代码之前。",
+         "roots": [
+          "rule/dunder-order"
+         ],
+         "edges": [
+          "e-dunder-order"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "next": {
+    "bridge": "代码布局的这一部分到此为止，后面的内容还没有生成。",
+    "label": "回到开头",
+    "target": {
+     "page": "index",
+     "screen": "home"
+    }
+   }
+  },
+  {
+   "id": "overview",
+   "kind": "detail",
+   "title": "讲解纵览",
+   "subtitle": "页面的归属关系",
+   "parent": "index",
+   "summary": "页面归属",
+   "storylines": [
+    {
+     "subject": "讲解纵览",
+     "screens": [
+      {
+       "id": "map",
+       "role": "navigation",
+       "nav": "纵览",
+       "title": "讲解纵览",
+       "objective": "读者能从全局看出各页的归属与先后",
+       "description": "一页挂在讲清它前提的那一页下，同级的页按先后排列。",
+       "component": {
+        "type": "page-map"
+       },
+       "evidence": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
