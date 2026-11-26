@@ -21,7 +21,7 @@ Guide 必需字段：`version: 2`、`name`、`title`、`organization: "book"`、
 - 页可写 `next: {bridge, label, target}`：在该页最后一屏底部显示承接句和下一页入口。`bridge` 按原文里下一部分开头的承接意思写，讲前后内容之间的关系；`label` 写下一页的标题。
 - 一页对应原文的一个小节（内容少的小节合成一页）。页的故事线 `{subject, screens, approach?}` 的 `subject` 写原文里的小标题意译；屏导航按故事线分组，只有一屏的故事线只列一项（显示 `subject`）。
 - `mainline: [{label, start}]`：每个环节一组。`label` 写主题名，`start` 是这一组的第一页，必须在从首页「开始」沿 `next` 走出的主线上。页面顶部的主线进度按它分组；指向某组第一页首屏的普通链接显示为「深入」。一组第一页的上级页自动得到一条「深入」入口条，放在提到这一组的屏上，没有就放最后一屏；上级页里组件已直接链到这一组首屏的不再补。组里其他页挂在组外别的页下时，那一页也自动得到入口条。原稿不必手写入口条。
-- `map_page` 指向独立的讲解纵览页：只含一个 `role: "navigation"`、`component: {type: "page-map"}` 的屏，`evidence` 为空。`Page.summary` 是纵览图里对该页内容的简练概括，图由 `pages` 的 `parent` 与首屏目标生成，每页只出现一次，排除纵览自身。
+- `map_page` 指向独立的讲解纵览页：只含一个 `role: "navigation"`、`component: {type: "page-map"}` 的屏，`evidence` 为空。`Page.summary` 是纵览图里对该页内容的简练概括，图由 `pages` 的 `parent` 与首屏目标生成，每页只出现一次，排除纵览自身。纵览图随页增长，新环节只要给页写好 `parent` 和 `summary`，不用改纵览页。
 - 首页入口与屏 ID：每个入口必须指向有效的屏。`home` 是保留屏 ID。
 - `Page.summary` 在纵览节点里显示在页标题下面，最多两行（约 24 字），超出截断；写成对页内容的一句概括，不重复标题。
 - 第一个环节还没有别的页可挂时，第一页挂在 `index` 下，同一环节的其余页挂在第一页或按原文层级互相挂。
@@ -57,7 +57,7 @@ Screen 为 `{id, role, nav, title, objective, description, component, evidence, 
 匹配规则：
 
 - `concepts` 与 `references` 的 label / mentions 共同覆盖正文、动态组件和卡片归纳说明，最长匹配优先、英文词界匹配；同一匹配词只能有一个目标。显式 `[[id]]` 可引用两类目录，也可写 `[[id|显示文字]]`。
-- `terminology` 里每个术语都需要有目标。`mentions` 是解释同一对象的表达，不是 `aliases` 里禁止混用的旧称；相关概念不能互作匹配词。
+- `terminology` 里每个术语都需要有目标。`aliases` 是**禁用词**：页面上出现就报「术语不一致」，要求换成规范名。只把真会被混用、指的是同一个东西的旧称或另译放进去；原文里的普通说法（「请求方」之于「主体」）一放进去，全书的普通句子都会被拦下。`mentions` 是解释同一对象、允许出现并会被链接的表达；相关概念不能互作匹配词。
 - 同一段里一个术语只链接第一次出现；规范屏上不链接自己；终端里的文字、源码与原始字段值不自动链接。
 - 一个词只在 `concepts` 或 `references` 里登记一次，两边都登记报「术语匹配存在歧义」；两条引用用同一个标签同样报错，新登记前先查已有的。
 - 能力引用不能指向 `role: "definition"` 的规范屏。给旧屏加反链时最容易犯：要链到概念屏，不登记引用，直接写 `[[术语id|文字]]`。
@@ -105,11 +105,11 @@ Screen 为 `{id, role, nav, title, objective, description, component, evidence, 
 
 组件参数细节：
 
-- **containment**：状态另含递归 `tree: {label, children: [...]}`，空 `children` 为叶子；节点可折叠，颜色表示包含层级。宜两层，叶子用短名，细节放标题和正文，叶子多、名字长会挤成竖排。
+- **containment**：状态另含递归 `tree: {label, children: [...]}`，空 `children` 为叶子；节点可折叠，颜色表示包含层级。最多三层（外框、内框、叶子），更深时校验报错，拆成两屏或换组件。宜两层；叶子用短名（十字以内），例子和细节放标题和正文。一行放不下时框会折到下一行，屏容易高出一屏。
 - **condition-matrix**：状态另含 `subject` 和 `checks: [{label, passed, detail}]`，`passed` 为 `true`、`false` 或 `null`（待检查）。判定词默认「✓ 通过 / × 未通过 / 待检查」；规则类矩阵（该不该、适不适用）写 `verdicts: {yes, no, unknown}` 换词，如 `{"yes":"推荐","no":"不推荐","unknown":"原文未说"}`。`title` 是 tabs 切换时显示的状态标题（一句话），`subject` 是检查对象：所有状态的 `subject` 相同时作表格标题，不同时在 grid 列头的 `label` 下补一行。`layout` 取 `grid`（一张表看全，格子保留色调与说明，最多五个状态）或 `tabs`（切换，每次一个状态）。不写时：各状态检查项名字完全相同、状态不超过四个、检查项不超过六行用 `grid`，否则用 `tabs`。候选逐个过条件、或要用讲稿按状态逐个讲的屏，写 `layout: 'tabs'`。格子的详情只写一短句；矩阵里的判定说明也算论断，原文没讲的事实不要为填格子补上。
 - **layers**：`stacks` 每项 `{title, layers}`，各列 `layers` 等长且至少两层，每层为 `{label, text?, tone?, badge?, items?}` 或 `null`（画成「没有这一层」）；`tone` 取 `plain`、`core`、`new`、`muted`；`badge` 只给 `core` 或 `new` 层；`items` 为文字或 `{label, tone}`（`tone` 取 `plain`、`out`、`in`，`out` 表示职责移出，`in` 表示职责移入）；`relation` 为 `change` 时只对照两列；`rows` 是各行说明。 条目用了 `out`、`in` 色调时，图例文字由 `legend: {out, in}` 给出，缺省为「移出的职责」「新承担的职责」；按文档自己的说法改写。
 - **process-map**：宽 1000、高 `height` 的坐标；`nodes` 为 `{id, label, detail?, field?, kind?, x, y, width, height}`，`kind` 为 `work`/`gate`/`wait`/`external`/`result`/`unconfirmed`（处理、条件、等待、外部处理、成功结果、未确认结果）；`edges` 为 `{from, to, path, label?, x?, y?, kind?}`，目标端有箭头，`kind` 为 `normal`/`failure`/`retry`，有 `label` 时须给位置。
-- **architecture-map**：`nodes` 为 `[{id, label, detail, items?, target?, external?, x, y, width, height}]`，坐标宽 1000、高 `height`；`boundary_box` 指定边界区域；`relations` 为 `[{from, to, label, path, x, y, kind}]`。`path` 必须从 `from` 一侧走向 `to` 一侧，目标端显示箭头，端点与卡片边框留约 6 个坐标单位；`x/y` 是标签基线中心，必须避开部件和边界标题。`kind` 为 `event`/`read`/`write`/`call`/`lifecycle`（事件来源到接收方、读取者到被读取者、写入者到目标、调用者到被调用者、管理者到受控部件）；读取不是数据返回方向。包含关系只用边界；`items` 列内部组成；`target` 指向下一层结构，点击部件名称或空白处高亮直接关联，再次点击取消，独立的「展开部件」入口不触发选择。卡片为标题、说明、组成与入口留足空间，不缩小字号挤入固定框。
+- **architecture-map**：`nodes` 为 `[{id, label, detail, items?, target?, external?, x, y, width, height}]`，坐标宽 1000、高 `height`；`boundary_box` 指定边界区域；`relations` 为 `[{from, to, label, path, x, y, kind}]`。`path` 必须从 `from` 一侧走向 `to` 一侧，目标端显示箭头，端点与卡片边框留约 6 个坐标单位；`x/y` 是标签基线中心，必须避开部件和边界标题。边界内的部件 `y` 至少比 `boundary_box.y` 大 44，给边界标题留位置，否则校验报错。只有一张结构图、不往下展开的文档，可以单屏使用：所有部件都不写 `target`，也不另做展开页；部件多时配讲稿按顺序讲。`kind` 为 `event`/`read`/`write`/`call`/`lifecycle`（事件来源到接收方、读取者到被读取者、写入者到目标、调用者到被调用者、管理者到受控部件）；读取不是数据返回方向。包含关系只用边界；`items` 列内部组成；`target` 指向下一层结构，点击部件名称或空白处高亮直接关联，再次点击取消，独立的「展开部件」入口不触发选择。卡片为标题、说明、组成与入口留足空间，不缩小字号挤入固定框。
   - 总览页声明 `architecture_overview: "parts"`，只含这个总览屏，只讲边界、顶层部件与协作；展开页声明 `architecture_parent: {page, screen, part}`，`parent` 同时指向总览页。校验会核对总览部件的 `target` 与展开页互相对应。
   - 部件名称使用有代码或文本边界支撑的名词或名词短语；行为说明同时交代产出的接收方、使用方式与作用；业务实体具体命名，不用未定义的「对象」代替不同输入；裁剪图示时说明范围。
   - 只有展开页里的内部部件可声明 `capabilities: [{label, target: {page, screen}}]`，引用固定显示在部件旁，点选只高亮结构关系，不替换或隐藏链接；总览、外部对象和顶层不得声明。目标必须是讲这项能力的屏，不是架构。

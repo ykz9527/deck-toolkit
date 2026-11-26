@@ -55,7 +55,7 @@ description: Use when someone wants to turn a book or a long technical document 
 | | **确认点**：给用户可打开的网页 | |
 | 8 | 复盘：组件、引导、依据 | [references/step-8-retrospective.md](references/step-8-retrospective.md) |
 
-全书规划用 [templates/book-plan.md](templates/book-plan.md)，每个环节用 [templates/segment-record.md](templates/segment-record.md) 开一份记录，第 0 步起就往里写；确认点之前的产出原样留在记录里。一个环节做完，回到全书规划更新状态和术语种子表，再做下一个。
+全书规划用 [templates/book-plan.md](templates/book-plan.md)，每个环节用 [templates/segment-record.md](templates/segment-record.md) 开一份记录，第 0 步起就往里写；确认点之前的产出原样留在记录里。请别人独立对照原文时，提示词用 [templates/compare-prompts.md](templates/compare-prompts.md)。一个环节做完，回到全书规划更新状态和术语种子表，再做下一个。
 
 ## 依据来源
 

@@ -4,7 +4,8 @@
  *
  *   node scripts/check_pages.js <guide.json> <渲染输出目录> [--shots 目录] [--only 页#屏,页#屏] [--no-walk] [--book]
  *
- * 每屏量四样：内容是否高出一屏、图里可见文字是否互相压住、文字是否越出画布、HTML 文字是否被截断。
+ * 每屏量五样：内容是否高出或宽出一屏、图里可见文字是否互相压住、文字是否越出画布、HTML 元素是否越出外框、HTML 文字是否被截断。
+ * 量不出的问题仍有（颜色、字被同色块盖住、排得难读），截图要逐张看。
  * 场景（scene）和命令终端（terminal）逐个状态操作后再量一遍：步进走到最后一步（含提问与揭晓），
  * 切换走每个状态，滑块走每个分段，检视、涟漪点每个元素，先猜后看选一次，命令拆解点每一段。
  * --book 时再在导出的文字里搜章节说法（第 N 章、本章、本节、下一节、下一章、小节、本书、第 N 部分）和露出参考书的说法（书中、书里、书写作时、书的作者）。
@@ -29,6 +30,7 @@ const theme = option('--theme') || 'dark';  // warm 时在暖纸主题下检查�
 const [guidePath, outDir] = args.map(a => path.resolve(a));
 if (!guidePath || !outDir) { console.error('用法：node check_pages.js <guide.json> <渲染输出目录> [--shots 目录] [--only 页#屏] [--no-walk] [--book] [--theme dark|warm]'); process.exit(2); }
 const guide = JSON.parse(fs.readFileSync(guidePath, 'utf8'));
+if (!fs.existsSync(path.join(outDir, 'index.html'))) { console.error(`${outDir} 里没有 index.html：先用 render.py --out 生成网页（--check、--outline 都不生成）`); process.exit(2); }
 // platform 模式页面不露出参考了书，自动查；source 模式可用 --book 手动开
 const book = bookFlag || guide.evidence_mode === 'platform';
 fs.mkdirSync(shots, { recursive: true });
@@ -57,6 +59,18 @@ function measure(sid) {
   const issues = [];
   const over = content.scrollHeight - content.clientHeight;
   if (over > 2) issues.push(`内容高出一屏 ${over}px`);
+  const wide = content.scrollWidth - content.clientWidth;
+  if (wide > 2) issues.push(`内容宽出一屏 ${wide}px`);
+  // HTML 元素越出带边框或底色的外框（如包含图的叶子挤出容器）
+  const framed = el => { const cs = getComputedStyle(el); return parseFloat(cs.borderRightWidth) > 0 || parseFloat(cs.borderLeftWidth) > 0 || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor); };
+  scr.querySelectorAll('*').forEach(el => {
+    if (el.closest('svg') || !visible(el) || getComputedStyle(el).position === 'fixed') return;
+    let box = el.parentElement;
+    while (box && box !== content && !framed(box)) box = box.parentElement;
+    if (!box || box === content) return;
+    const r = el.getBoundingClientRect(), f = box.getBoundingClientRect();
+    if (r.right > f.right + 2 || r.left < f.left - 2) issues.push(`越出外框 ${el.tagName.toLowerCase()}「${(el.textContent.trim() || el.className).slice(0, 24)}」`);
+  });
   scr.querySelectorAll('svg').forEach(svg => {
     const ts = [...svg.querySelectorAll('text')].filter(visible).map(t => ({ t: t.textContent.trim(), r: t.getBoundingClientRect() })).filter(x => x.t);
     for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) {
@@ -84,6 +98,7 @@ function measure(sid) {
   const errors = [];
   page.on('pageerror', e => errors.push(`${page.url()} ${e.message}`));
   page.on('console', m => { if (m.type() === 'error') errors.push(`${page.url()} ${m.text()}`); });
+  page.on('response', r => { if (r.status() >= 400) errors.push(`${r.url().replace(/^https?:\/\/[^/]+/, '')} 返回 ${r.status()}`); });
   const problems = [], texts = [];
   let n = 0;
 

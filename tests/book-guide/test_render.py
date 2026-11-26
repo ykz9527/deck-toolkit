@@ -63,6 +63,24 @@ class ContractTests(unittest.TestCase):
         screen(self.guide, 'indent')['description'] = '原文第一节说：每级缩进用四个空格。'
         render.validate(self.guide)
 
+    def test_containment_at_most_three_levels(self):
+        leaf = lambda name: {'label': name, 'children': []}
+        tree = {'label': '外框', 'children': [{'label': '内框', 'children': [leaf('叶子')]}]}
+        screen(self.guide, 'indent')['component'] = {'type': 'containment', 'states': [{'label': '包含', 'title': '包含', 'tree': tree}]}
+        render.validate(self.guide)
+        tree['children'][0]['children'] = [{'label': '第三层', 'children': [leaf('第四层')]}]
+        self.rejects('最多三层')
+
+    def test_architecture_parts_leave_room_for_the_boundary_title(self):
+        part = lambda pid, x, y, **k: {'id': pid, 'label': pid, 'detail': '职责', 'x': x, 'y': y, 'width': 200, 'height': 90, **k}
+        rel = {'from': 'a', 'to': 'b', 'label': '调用', 'path': 'M 10 10 L 20 20', 'x': 15, 'y': 15, 'kind': 'call'}
+        comp = {'type': 'architecture-map', 'height': 300, 'boundary': '系统', 'boundary_box': {'x': 300, 'y': 0, 'width': 600, 'height': 280},
+                'nodes': [part('a', 320, 50), part('b', 20, 10, external=True)], 'relations': [rel]}
+        screen(self.guide, 'indent')['component'] = comp
+        render.validate(self.guide)
+        comp['nodes'][0]['y'] = 20
+        self.rejects('边界标题')
+
     def test_platform_mode_hides_the_document(self):
         self.guide['evidence_mode'] = 'platform'
         screen(self.guide, 'indent')['description'] = '书中说：每级缩进用四个空格。'

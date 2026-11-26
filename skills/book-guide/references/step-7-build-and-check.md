@@ -8,7 +8,7 @@
 python3 <构建脚本>                                   # 写出 guide.json
 python3 scripts/render.py <guide.json> --check       # 只校验
 python3 scripts/render.py <guide.json> --out <输出目录> [--cards <类型字典.json>] [--source-root <源码快照根目录>]
-python3 scripts/render.py <guide.json> --outline     # 列出页、屏与术语规范屏
+python3 scripts/render.py <guide.json> --outline     # 只打印页、屏与术语规范屏，不生成网页
 ```
 
 内容改动应修改原稿后重新渲染，不直接编辑生成的 HTML。
@@ -22,7 +22,9 @@ node scripts/check_pages.js <guide.json> <输出目录> [--book] [--only 页#屏
 
 `check_pages.js` 自己起本地服务，用 1440×900 的无头浏览器逐屏截图，并量下面几样（比肉眼可靠）：
 
-- 屏内容是否高出一屏（按钮常因此被截掉一半）；
+- 输出目录里没有 `index.html` 时直接退出，页面引用的文件返回 404 也算问题；
+- 屏内容是否高出或宽出一屏（按钮常因此被截掉一半）；
+- HTML 元素是否越出带边框或底色的外框（包含图的叶子挤出容器、长名字把框撑出去）；
 - 图里**可见**的文字是否互相压住（判断可见时沿祖先元素看 `opacity`、`display`）；
 - 文字是否越出画布；HTML 文字是否被 `overflow: hidden` 或省略号截掉；
 - 读者点不到的控件（被别的图形盖住）；
@@ -33,7 +35,7 @@ node scripts/check_pages.js <guide.json> <输出目录> [--book] [--only 页#屏
 
 依赖 Playwright：`npm i playwright`，或用 `PLAYWRIGHT_MODULE` 指向已装好的模块；浏览器可用 `CHROMIUM_PATH` 指定。退出码 1 表示有问题，逐条改到没有为止；确实不用改的（例如有意的覆盖）在环节记录里写明理由。
 
-**程序量不出的，要看截图：**
+**程序量不出的，要看截图。** 检查报「没有发现问题」不等于每屏都对：截图要逐张看，改过坐标或名字的屏两种主题都看。
 
 - 架构部件的关联能力多了，部件名会被挤出框外，`check_pages.js` 量不出来（框内裁切不算越出）；加高部件框，或少挂几条。
 - 场景图里框里的副标题比框宽、条块画到相邻的框上；改了画框的坐标，就重看那屏的截图。
@@ -54,7 +56,7 @@ node scripts/check_pages.js <guide.json> <输出目录> [--book] [--only 页#屏
 
 - 看截图：程序量不出的问题，见上。
 - 用 `text.txt` 对照原文逐屏读一遍，逐条过 [common-pitfalls.md](common-pitfalls.md)。
-- **文字对照另请一个人做。** 把 `text.txt` 交给不参与写稿的人（或子 agent），逐屏对照原文，只报三类：丢了条件或例外、自加的论断、事实错。
+- **文字对照另请一个人做。** 把 `text.txt` 交给不参与写稿的人（或子 agent），逐屏对照原文，只报三类：丢了条件或例外、自加的论断、事实错。提示词照 [templates/compare-prompts.md](../templates/compare-prompts.md) 的第二段。
   - 有代码依据的补充不算错：子 agent 只看得到文字、看不到依据，会把挂代码链的句子报成「加了论断」，收到后按依据逐条判断。
   - 原文里的限定词要原样留下：「可能」「不容易」「比如」改成肯定句、绝对句或「凡这类都」，是对照里最常报的一类；标题最容易说过头；条件矩阵的短说明为了短把「可能」丢了，矩阵说明和场景标签要一并对照。
   - 请子 agent 也对照实际行为报疑点；存疑的都先对代码再改，查证后与原文一致的留着不改。

@@ -236,6 +236,7 @@ def lecture_targets(component, view='abstract'):
     return result
 
 
+BOUNDARY_TITLE = 44  # 架构图边界标题占的高度（坐标单位）
 LAYER_TONES = ('plain', 'core', 'new', 'muted')
 ITEM_TONES = ('plain', 'out', 'in')
 
@@ -664,6 +665,9 @@ def validate(guide):
                             def valid_tree(node):
                                 return isinstance(node, dict) and bool(node.get('label')) and all(valid_tree(child) for child in node.get('children', []))
                             check(valid_tree(state.get('tree')), f'{sid}: 包含树无效')
+                            def depth(node):
+                                return 1 + max((depth(c) for c in node.get('children', [])), default=0)
+                            check(not valid_tree(state.get('tree')) or depth(state['tree']) <= 3, f'{sid}: 包含树最多三层（外框、内框、叶子），更深的层次拆成两屏或改用别的组件')
                         elif kind == 'condition-matrix':
                             check(bool(state.get('subject')) and bool(state.get('checks')) and all(x.get('label') and (x.get('passed') is None or isinstance(x.get('passed'), bool)) for x in state.get('checks', [])), f'{sid}: 条件矩阵无效')
                     if kind == 'condition-matrix' and 'verdicts' in component:
@@ -677,6 +681,10 @@ def validate(guide):
                     for node in nodes:
                         check(bool(node.get('label')) and bool(node.get('detail')), f'{sid}: 架构部件缺少名称或职责')
                         check(all(isinstance(node.get(k), (int,float)) and node[k] >= 0 for k in ('x','y','width','height')), f'{sid}: 架构部件缺少有效布局')
+                    box = component.get('boundary_box') or {'x': 200, 'y': 0, 'width': 800}
+                    for node in nodes:
+                        inside = not node.get('external') and box['x'] <= node.get('x', -1) < box['x'] + box['width']
+                        check(not inside or node.get('y', 0) >= box['y'] + BOUNDARY_TITLE, f"{sid}: 部件 {node.get('id')} 会压住边界标题，y 至少为边界 y + {BOUNDARY_TITLE}")
                     check(bool(component.get('relations')), f'{sid}: 架构图缺少部件关系')
                     for edge in component.get('relations', []):
                         check(edge.get('from') in part_ids and edge.get('to') in part_ids and edge.get('from') != edge.get('to'), f'{sid}: 架构关系指向未知部件')
@@ -1029,7 +1037,7 @@ def main():
     parser.add_argument('source', type=Path)
     parser.add_argument('--out', type=Path)
     parser.add_argument('--check', action='store_true')
-    parser.add_argument('--outline', action='store_true', help='列出页、屏和术语规范屏，供新环节定挂靠')
+    parser.add_argument('--outline', action='store_true', help='只打印页、屏和术语规范屏，供新环节定挂靠；不生成网页')
     parser.add_argument('--cards', type=Path, help='知识卡类型字典（默认 templates/cards.json；接外部知识平台时换成平台的字典）')
     parser.add_argument('--source-root', type=Path, help='代码卡 provenance.file 的相对根目录（默认是原稿所在目录）')
     args = parser.parse_args()
@@ -1040,6 +1048,8 @@ def main():
         SOURCE_ROOT = args.source_root or args.source.resolve().parent
         validate(guide)
         if args.outline:
+            if args.out:
+                print(f'--outline 只打印提纲，不生成网页；生成请去掉 --outline', file=sys.stderr)
             print(outline(guide))
         elif args.check:
             print('原稿校验通过')
