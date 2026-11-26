@@ -3,11 +3,14 @@
 
 PDF (needs poppler's pdftotext / pdfinfo; mutool is optional, used for the bookmark outline):
   - extracts every page with `pdftotext -layout`, one marker line per page: `=== pdf 37 · p.15 ===`
-  - finds watermark lines (the same line on most pages), removes them, and never writes their text out:
-    the report shows only a masked form, because watermarks often carry a buyer's name or e-mail
+  - finds lines repeated on most pages (running headers, footers, watermarks), removes them, and never
+    writes their text out: the report shows only a masked form and where the line sits (top / bottom),
+    because a watermark often carries a buyer's name or e-mail
+  - removes the common left indent of each page (pdftotext -layout pads lines heavily)
   - estimates the offset between PDF page order and the printed page numbers, with the share of pages
     that agree, so it can be checked against one page instead of guessed
-  - writes the bookmark outline (title, level, PDF page, printed page) when the PDF has one
+  - writes the bookmark outline (title, level, PDF page, printed page) when the PDF has one; it is only as
+    complete as the bookmarks (front matter is often missing)
 Markdown / reStructuredText / plain text:
   - copies the text and writes the heading outline with line numbers
 
@@ -15,15 +18,18 @@ Outputs in --out (keep it out of git, e.g. under /tmp):
   text.txt       whole text, page markers for PDF
   outline.tsv    level, title, pdf page, printed page (PDF) / level, title, line (text)
   source.json    page count, offset and its agreement, masked watermarks, outline
-  segment.txt    only with --pages / --lines: the range for one segment
+  segment-<range>.txt  only with --pages / --pdf-pages / --lines: one segment's range, named after it,
+                 so cutting another range never overwrites an earlier one
 
 Usage:
   python3 scripts/prepare_source.py book.pdf --out /tmp/book
   python3 scripts/prepare_source.py book.pdf --out /tmp/book --pages 57-88      # printed pages
+  python3 scripts/prepare_source.py book.pdf --out /tmp/book --pages 10-11,17-22 # several ranges
   python3 scripts/prepare_source.py book.pdf --out /tmp/book --pdf-pages 80-112  # PDF page order
   python3 scripts/prepare_source.py guide.rst --out /tmp/doc --lines 12-470
-Options: --watermark-share 0.5 (a line on at least this share of pages counts as watermark),
-         --keep-watermarks (detect and report only), --show-watermarks (print them to the terminal only).
+Options: --watermark-share 0.5 (a line on at least this share of pages counts as repeated),
+         --keep-watermarks (detect and report only), --show-watermarks (print them to the terminal only),
+         --keep-indent (keep pdftotext's left padding).
 """
 import argparse
 import collections
@@ -63,12 +69,16 @@ def page_number(lines):
 
 
 def watermarks(pages, share):
-    """Lines that repeat on at least `share` of the pages. Bare page numbers never count."""
-    seen = collections.Counter()
+    """Lines that repeat on at least `share` of the pages, with where they usually sit.
+    Bare page numbers never count. Returns {line: 'top' | 'bottom' | 'middle'}."""
+    seen, where = collections.Counter(), collections.defaultdict(collections.Counter)
     for page in pages:
-        seen.update({norm(l) for l in page if norm(l)})
+        body = [norm(l) for l in page if norm(l)]
+        for i, l in enumerate(body):
+            where[l]['top' if i < 3 else 'bottom' if i >= len(body) - 3 else 'middle'] += 1
+        seen.update(set(body))
     limit = max(3, int(len(pages) * share))
-    return {l for l, n in seen.items() if n >= limit and not re.fullmatch(r'\d{1,4}', l)}
+    return {l: where[l].most_common(1)[0][0] for l, n in seen.items() if n >= limit and not re.fullmatch(r'\d{1,4}', l)}
 
 
 def offset(pages):
@@ -144,9 +154,18 @@ def text_outline(lines, suffix):
     return items
 
 
-def span(arg):
-    a, _, b = arg.partition('-')
-    return int(a), int(b or a)
+def spans(arg):
+    """'10-11,17-22' -> [(10, 11), (17, 22)]"""
+    out = []
+    for part in arg.split(','):
+        a, _, b = part.strip().partition('-')
+        out.append((int(a), int(b or a)))
+    return out
+
+
+def dedent(lines):
+    pad = min((len(l) - len(l.lstrip(' ')) for l in lines if l.strip()), default=0)
+    return [l[pad:].rstrip() for l in lines]
 
 
 def prepare_pdf(args, out):
@@ -159,11 +178,14 @@ def prepare_pdf(args, out):
     pages = [p.splitlines() for p in raw[:total]]
     marks = watermarks(pages, args.watermark_share)
     if args.show_watermarks:
-        for m in sorted(marks):
-            print('水印候选：', m, file=sys.stderr)
+        for m, pos in sorted(marks.items()):
+            print(f'每页重复行（{pos}）：', m, file=sys.stderr)
     if not args.keep_watermarks:
         pages = [[l for l in p if norm(l) not in marks] for p in pages]
+    if not args.keep_indent:
+        pages = [dedent(p) for p in pages]
     off, agree, found = offset(pages)
+    front = next((i - 1 for i, p in enumerate(pages, 1) if off is not None and page_number(p) is not None and i - off > 0), 0)
 
     def printed(i):
         return i - off if off is not None else None
@@ -183,19 +205,24 @@ def prepare_pdf(args, out):
     if args.pages or args.pdf_pages:
         if args.pages and off is None:
             sys.exit('没有识别出印刷页码，改用 --pdf-pages')
-        a, b = span(args.pages or args.pdf_pages)
-        if args.pages:
-            a, b = a + off, b + off
-        a, b = max(1, a), min(total, b)
-        (out / 'segment.txt').write_text(''.join(block(i, pages[i - 1]) for i in range(a, b + 1)), encoding='utf-8')
-        rng = {'pdf_pages': [a, b], 'printed_pages': [printed(a), printed(b)] if off is not None else None}
+        ranges = []
+        for a, b in spans(args.pages or args.pdf_pages):
+            if args.pages:
+                a, b = a + off, b + off
+            ranges.append((max(1, a), min(total, b)))
+        name = 'segment-' + ('p' if args.pages else 'pdf') + '_'.join(f'{x}-{y}' for x, y in spans(args.pages or args.pdf_pages)) + '.txt'
+        (out / name).write_text(''.join(block(i, pages[i - 1]) for a, b in ranges for i in range(a, b + 1)), encoding='utf-8')
+        rng = {'file': name, 'pdf_pages': ranges, 'printed_pages': [[printed(a), printed(b)] for a, b in ranges] if off is not None else None,
+               'note': '按整页取；半页边界在规划和知识点表里用小标题注明'}
     return {
         'source': args.source.name, 'kind': 'pdf', 'pages': total,
         'offset': {'pdf_minus_printed': off, 'agreeing_share': agree, 'pages_with_number': found,
-                   'check': '打开任意一页，核对「PDF 页序 − 印刷页码」等于这个数；agreeing_share 低于 0.8 时逐章核对'},
-        'watermarks': {'removed': not args.keep_watermarks, 'count': len(marks), 'masked': sorted(mask(m) for m in marks),
-                       'note': '水印原文不写进任何文件；需要看时加 --show-watermarks，只打印到终端'},
-        'outline': outline, 'segment': rng,
+                   'front_matter_pages': front,
+                   'check': '打开任意一页，核对「PDF 页序 − 印刷页码」等于这个数。前 front_matter_pages 页是封面、目录、前言等前置页，常用罗马数字或不印页码，标作 p.?，不参与投票；agreeing_share 低于 0.8 时逐章核对'},
+        'repeated_lines': {'removed': not args.keep_watermarks, 'count': len(marks),
+                           'lines': sorted(({'masked': mask(m), 'position': pos} for m, pos in marks.items()), key=lambda x: x['masked']),
+                           'note': '每页都出现的行：页眉、页脚或水印。原文不写进任何文件；需要看时加 --show-watermarks，只打印到终端'},
+        'outline': outline, 'outline_note': '取自 PDF 书签，只和书签一样完整：前置节常常缺，编号可能跳；缺的用 text.txt 里的目录页补', 'segment': rng,
     }
 
 
@@ -207,9 +234,10 @@ def prepare_text(args, out):
     (out / 'outline.tsv').write_text('level\ttitle\tline\n' + ''.join(f"{it['level']}\t{it['title']}\t{it['line']}\n" for it in outline), encoding='utf-8')
     rng = None
     if args.lines:
-        a, b = span(args.lines)
-        (out / 'segment.txt').write_text(''.join(f'{i:>5}  {lines[i - 1]}\n' for i in range(max(1, a), min(len(lines), b) + 1)), encoding='utf-8')
-        rng = {'lines': [a, b]}
+        ranges = spans(args.lines)
+        name = 'segment-l' + '_'.join(f'{a}-{b}' for a, b in ranges) + '.txt'
+        (out / name).write_text(''.join(f'{i:>5}  {lines[i - 1]}\n' for a, b in ranges for i in range(max(1, a), min(len(lines), b) + 1)), encoding='utf-8')
+        rng = {'file': name, 'lines': ranges}
     return {'source': args.source.name, 'kind': 'text', 'lines': len(lines), 'outline': outline, 'segment': rng}
 
 
@@ -217,12 +245,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('source', type=Path)
     ap.add_argument('--out', type=Path, required=True)
-    ap.add_argument('--pages', help='印刷页码范围，如 57-88（PDF）')
+    ap.add_argument('--pages', help='印刷页码范围，如 57-88 或 10-11,17-22（PDF）')
     ap.add_argument('--pdf-pages', help='PDF 页序范围，如 80-112（PDF）')
     ap.add_argument('--lines', help='行号范围，如 12-470（文本）')
     ap.add_argument('--watermark-share', type=float, default=0.5)
     ap.add_argument('--keep-watermarks', action='store_true')
     ap.add_argument('--show-watermarks', action='store_true')
+    ap.add_argument('--keep-indent', action='store_true')
     args = ap.parse_args()
     if not args.source.is_file():
         sys.exit(f'找不到 {args.source}')
@@ -232,11 +261,12 @@ def main():
     if report['kind'] == 'pdf':
         o = report['offset']
         print(f"{report['pages']} 页；页码偏移 {o['pdf_minus_printed']}（{o['pages_with_number']} 页识别出页码，{o['agreeing_share']:.0%} 一致）；"
-              f"水印 {report['watermarks']['count']} 行{'已去掉' if report['watermarks']['removed'] else '（保留）'}；目录 {len(report['outline'])} 条")
+              f"每页重复行（页眉、页脚、水印）{report['repeated_lines']['count']} 行{'已去掉' if report['repeated_lines']['removed'] else '（保留）'}；"
+              f"前置页 {o['front_matter_pages']} 页；书签目录 {len(report['outline'])} 条")
     else:
         print(f"{report['lines']} 行；标题 {len(report['outline'])} 个")
     if report['segment']:
-        print('本环节范围已写到 segment.txt：', json.dumps(report['segment'], ensure_ascii=False))
+        print(f"本环节范围已写到 {report['segment']['file']}")
     print(f'输出在 {args.out}（不要放进 git）')
 
 

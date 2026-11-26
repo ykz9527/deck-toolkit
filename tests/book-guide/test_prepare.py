@@ -46,14 +46,26 @@ class PdfTests(unittest.TestCase):
         report = json.loads((self.out / 'source.json').read_text())
         self.assertEqual(report['pages'], 8)
         self.assertEqual(report['offset']['pdf_minus_printed'], 2)
-        self.assertEqual(report['watermarks']['count'], 1)
-        for name in ('text.txt', 'segment.txt', 'source.json', 'outline.tsv'):
+        self.assertEqual(report['repeated_lines']['count'], 1)
+        self.assertEqual(report['repeated_lines']['lines'][0]['position'], 'top')
+        self.assertEqual(report['offset']['front_matter_pages'], 2)
+        for name in ('text.txt', 'segment-p2-3.txt', 'source.json', 'outline.tsv'):
             self.assertNotIn('Reader 000123', (self.out / name).read_text(), name)
         self.assertNotIn('Reader 000123', result.stdout)
-        segment = (self.out / 'segment.txt').read_text()
+        segment = (self.out / 'segment-p2-3.txt').read_text()
         self.assertIn('=== pdf 4 · p.2 ===', segment)
         self.assertIn('Body text of page 5', segment)
         self.assertNotIn('Body text of page 6', segment)
+
+    def test_several_ranges_and_no_overwrite(self):
+        prepare(self.pdf, '--out', self.out, '--pages', '1-1,4-4')
+        prepare(self.pdf, '--out', self.out, '--pages', '2-3')
+        first = (self.out / 'segment-p1-1_4-4.txt').read_text()
+        self.assertIn('Body text of page 3', first)
+        self.assertIn('Body text of page 6', first)
+        self.assertNotIn('Body text of page 4', first)
+        self.assertTrue((self.out / 'segment-p2-3.txt').is_file())
+        self.assertTrue(all(l.startswith('Body') for l in first.splitlines() if 'Body' in l))
 
     def test_keep_watermarks_reports_without_removing(self):
         prepare(self.pdf, '--out', self.out, '--keep-watermarks')
@@ -71,7 +83,7 @@ class TextTests(unittest.TestCase):
             report = json.loads((out / 'source.json').read_text())
             self.assertEqual([(i['level'], i['title'], i['line']) for i in report['outline']],
                              [(1, 'Title', 1), (2, 'Part', 6), (1, 'Other', 11)])
-            self.assertIn('Text.', (out / 'segment.txt').read_text())
+            self.assertIn('Text.', (out / 'segment-l6-9.txt').read_text())
 
 
 if __name__ == '__main__':
