@@ -9,13 +9,16 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[2] / 'skills/book-guide/scripts/prepare_source.py'
 WATERMARK = 'Licensed to Test Reader 000123'
+TOPICS = ['apples', 'bridges', 'clocks', 'dunes', 'engines', 'forests', 'glaciers', 'harbours']
 
 
 def make_pdf(folder, pages=8, offset=2):
     """Pages carry a watermark line, a body line, and a printed number = pdf index - offset (front matter unnumbered)."""
     specs = []
     for i in range(1, pages + 1):
-        lines = [f'BT /F1 9 Tf 20 385 Td ({WATERMARK}) Tj ET', f'BT /F1 11 Tf 20 300 Td (Body text of page {i}) Tj ET']
+        lines = [f'BT /F1 9 Tf 20 385 Td ({WATERMARK}) Tj ET', f'BT /F1 11 Tf 20 360 Td (Running head {i}) Tj ET']
+        lines.append(f'BT /F1 11 Tf 20 330 Td (Body text of page {i}) Tj ET')  # differs only by a number, mid-page
+        lines += [f'BT /F1 11 Tf 20 {300 - 20 * k} Td (Paragraph {k} about {TOPICS[i - 1]}) Tj ET' for k in range(4)]
         if i > offset:
             lines.append(f'BT /F1 10 Tf 150 20 Td ({i - offset}) Tj ET')
         spec = folder / f'p{i}.txt'
@@ -46,8 +49,11 @@ class PdfTests(unittest.TestCase):
         report = json.loads((self.out / 'source.json').read_text())
         self.assertEqual(report['pages'], 8)
         self.assertEqual(report['offset']['pdf_minus_printed'], 2)
-        self.assertEqual(report['repeated_lines']['count'], 1)
-        self.assertEqual(report['repeated_lines']['lines'][0]['position'], 'top')
+        kinds = sorted((l['kind'], l['position']) for l in report['repeated_lines']['lines'])
+        self.assertEqual(kinds, [('edge', 'top'), ('every', 'top')])  # running head with a number; watermark
+        text = (self.out / 'text.txt').read_text()
+        self.assertEqual(text.count('Running head'), 1)  # first copy kept as the heading
+        self.assertEqual(text.count('Body text of page'), 8)  # body lines differing only by a number stay
         self.assertEqual(report['offset']['front_matter_pages'], 2)
         for name in ('text.txt', 'segment-p2-3.txt', 'source.json', 'outline.tsv'):
             self.assertNotIn('Reader 000123', (self.out / name).read_text(), name)

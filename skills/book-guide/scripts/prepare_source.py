@@ -27,7 +27,8 @@ Usage:
   python3 scripts/prepare_source.py book.pdf --out /tmp/book --pages 10-11,17-22 # several ranges
   python3 scripts/prepare_source.py book.pdf --out /tmp/book --pdf-pages 80-112  # PDF page order
   python3 scripts/prepare_source.py guide.rst --out /tmp/doc --lines 12-470
-Options: --watermark-share 0.5 (a line on at least this share of pages counts as repeated),
+Options: --reading-order (pdftotext without -layout: two-column books read in order; tables lose alignment),
+         --watermark-share 0.5 (a line on at least this share of pages counts as repeated),
          --keep-watermarks (detect and report only), --show-watermarks (print them to the terminal only),
          --keep-indent (keep pdftotext's left padding).
 """
@@ -68,17 +69,68 @@ def page_number(lines):
     return None
 
 
+def key(line):
+    """Compare repeated lines with numbers blanked out, so 'HANDBOOK 23' and 'HANDBOOK 24' match."""
+    words = [('#' if ROMAN.fullmatch(w) and len(w) <= 6 else w) for w in norm(line).split(' ')]
+    return re.sub(r'\d+', '#', ' '.join(words))
+
+
+def edge(i, n):
+    return 'top' if i < 2 else 'bottom' if i >= n - 2 else 'middle'
+
+
 def watermarks(pages, share):
-    """Lines that repeat on at least `share` of the pages, with where they usually sit.
-    Bare page numbers never count. Returns {line: 'top' | 'bottom' | 'middle'}."""
-    seen, where = collections.Counter(), collections.defaultdict(collections.Counter)
+    """Repeated lines. Returns {(kind, text): position}:
+    - ('every', line): the exact line on at least `share` of the pages, removed wherever it sits
+      (site-wide headers, footers, watermarks);
+    - ('edge', key): a line that, with numbers blanked out, sits in the first or last two lines of at least
+      max(5, 3%) of the pages, removed only there (running chapter headers, footers carrying the page number).
+    A line that is only a number never counts."""
+    exact, blanked, at_edge = collections.Counter(), collections.Counter(), collections.Counter()
+    where = collections.defaultdict(collections.Counter)
     for page in pages:
-        body = [norm(l) for l in page if norm(l)]
+        body = [l for l in page if l.strip()]
+        exact.update({norm(l) for l in body})
+        blanked.update({key(l) for l in body})
         for i, l in enumerate(body):
-            where[l]['top' if i < 3 else 'bottom' if i >= len(body) - 3 else 'middle'] += 1
-        seen.update(set(body))
-    limit = max(3, int(len(pages) * share))
-    return {l: where[l].most_common(1)[0][0] for l, n in seen.items() if n >= limit and not re.fullmatch(r'\d{1,4}', l)}
+            pos = edge(i, len(body))
+            where[norm(l)][pos] += 1
+            where[key(l)][pos] += 1
+        at_edge.update({key(l) for i, l in enumerate(body) if edge(i, len(body)) != 'middle'})
+    every, edgy = max(3, int(len(pages) * share)), max(5, int(len(pages) * 0.03))
+    out = {}
+    for t, n in exact.items():
+        if n >= every and not re.fullmatch(r'[\d\s]*', t):
+            out[('every', t)] = where[t].most_common(1)[0][0]
+    for k, n in at_edge.items():
+        if n >= edgy and n >= 0.8 * blanked[k] and not re.fullmatch(r'[#\s]*', k) and not any(key(t) == k for (_, t) in out):
+            out[('edge', k)] = where[k].most_common(1)[0][0]
+    return out
+
+
+def strip_repeated(page, marks, seen):
+    """Drop repeated lines. A page-edge line is kept the first time it appears: that is usually the real
+    chapter or appendix heading, and the later copies are its running header."""
+    body_idx = [i for i, l in enumerate(page) if l.strip()]
+    n = len(body_idx)
+    drop = set()
+    for rank, i in enumerate(body_idx):
+        if ('every', norm(page[i])) in marks:
+            drop.add(i)
+        elif edge(rank, n) != 'middle' and ('edge', key(page[i])) in marks:
+            k = key(page[i])
+            if k in seen:
+                drop.add(i)
+            seen.add(k)
+    return [l for i, l in enumerate(page) if i not in drop]
+
+
+def two_columns(pages):
+    """Share of long lines that look like two columns side by side in -layout output."""
+    lines = [l for p in pages for l in p if len(l.strip()) > 60]
+    if not lines:
+        return 0.0
+    return round(sum(1 for l in lines if re.search(r'\S.{20,}?\S {4,}\S.{20,}', l.strip())) / len(lines), 2)
 
 
 def offset(pages):
@@ -128,7 +180,8 @@ def pdf_outline(pdf):
         parts = line.split('\t', 2)
         if len(parts) == 3 and parts[0].isdigit() and re.fullmatch(r'-?\d+', parts[1]):
             page = int(parts[1])
-            items.append({'level': int(parts[0]), 'title': parts[2].strip(), 'pdf_page': page + 1 if page >= 0 else None})
+            title = re.sub(r'\s+', ' ', re.sub(r'[\x00-\x1f\x7f]', ' ', parts[2])).strip()
+            items.append({'level': int(parts[0]), 'title': title, 'pdf_page': page + 1 if page >= 0 else None})
     return items
 
 
@@ -174,18 +227,23 @@ def prepare_pdf(args, out):
             sys.exit(f'需要 {tool}（poppler-utils）')
     info = run(['pdfinfo', str(args.source)])
     total = int(re.search(r'^Pages:\s+(\d+)', info, re.M).group(1))
-    raw = run(['pdftotext', '-layout', str(args.source), '-']).split('\f')
-    pages = [p.splitlines() for p in raw[:total]]
+    layout = [p.splitlines() for p in run(['pdftotext', '-layout', str(args.source), '-']).split('\f')[:total]]
+    columns = two_columns(layout)
+    if args.reading_order:
+        pages = [p.splitlines() for p in run(['pdftotext', str(args.source), '-']).split('\f')[:total]]
+    else:
+        pages = layout
+    off, agree, found = offset(layout)  # 页码在去掉页眉页脚之前识别
     marks = watermarks(pages, args.watermark_share)
     if args.show_watermarks:
-        for m, pos in sorted(marks.items()):
-            print(f'每页重复行（{pos}）：', m, file=sys.stderr)
+        for (kind, m), pos in sorted(marks.items()):
+            print(f'重复行（{pos}，{"每页" if kind == "every" else "页边"}）：', m, file=sys.stderr)
     if not args.keep_watermarks:
-        pages = [[l for l in p if norm(l) not in marks] for p in pages]
+        first = set()
+        pages = [strip_repeated(p, marks, first) for p in pages]
     if not args.keep_indent:
         pages = [dedent(p) for p in pages]
-    off, agree, found = offset(pages)
-    front = next((i - 1 for i, p in enumerate(pages, 1) if off is not None and page_number(p) is not None and i - off > 0), 0)
+    front = next((i - 1 for i, p in enumerate(layout, 1) if off is not None and page_number(p) is not None and i - off > 0), 0)
 
     def printed(i):
         return i - off if off is not None else None
@@ -220,8 +278,10 @@ def prepare_pdf(args, out):
                    'front_matter_pages': front,
                    'check': '打开任意一页，核对「PDF 页序 − 印刷页码」等于这个数。前 front_matter_pages 页是封面、目录、前言等前置页，常用罗马数字或不印页码，标作 p.?，不参与投票；agreeing_share 低于 0.8 时逐章核对'},
         'repeated_lines': {'removed': not args.keep_watermarks, 'count': len(marks),
-                           'lines': sorted(({'masked': mask(m), 'position': pos} for m, pos in marks.items()), key=lambda x: x['masked']),
-                           'note': '每页都出现的行：页眉、页脚或水印。原文不写进任何文件；需要看时加 --show-watermarks，只打印到终端'},
+                           'lines': sorted(({'masked': mask(m), 'position': pos, 'kind': kind} for (kind, m), pos in marks.items()), key=lambda x: x['masked']),
+                           'note': '页眉、页脚和水印：数字不同也算同一行（如带页码的页脚）；kind=every 是大多数页都有的行，kind=edge 是只在页顶页底重复的行（如各章的章名页眉）。原文不写进任何文件；需要看时加 --show-watermarks，只打印到终端'},
+        'layout': {'mode': 'reading-order' if args.reading_order else 'layout', 'two_column_share': columns,
+                   'note': '两栏排版时 -layout 会把左右两栏逐行拼在一起；two_column_share 超过 0.25 时改用 --reading-order 重跑'},
         'outline': outline, 'outline_note': '取自 PDF 书签，只和书签一样完整：前置节常常缺，编号可能跳；缺的用 text.txt 里的目录页补', 'segment': rng,
     }
 
@@ -252,6 +312,7 @@ def main():
     ap.add_argument('--keep-watermarks', action='store_true')
     ap.add_argument('--show-watermarks', action='store_true')
     ap.add_argument('--keep-indent', action='store_true')
+    ap.add_argument('--reading-order', action='store_true', help='按阅读顺序取文字（两栏排版用），不保留版面')
     args = ap.parse_args()
     if not args.source.is_file():
         sys.exit(f'找不到 {args.source}')
@@ -263,6 +324,8 @@ def main():
         print(f"{report['pages']} 页；页码偏移 {o['pdf_minus_printed']}（{o['pages_with_number']} 页识别出页码，{o['agreeing_share']:.0%} 一致）；"
               f"每页重复行（页眉、页脚、水印）{report['repeated_lines']['count']} 行{'已去掉' if report['repeated_lines']['removed'] else '（保留）'}；"
               f"前置页 {o['front_matter_pages']} 页；书签目录 {len(report['outline'])} 条")
+        if report['layout']['two_column_share'] > 0.25 and not args.reading_order:
+            print(f"注意：约 {report['layout']['two_column_share']:.0%} 的长行像是两栏并排，左右栏会逐行拼在一起；建议加 --reading-order 重跑")
     else:
         print(f"{report['lines']} 行；标题 {len(report['outline'])} 个")
     if report['segment']:

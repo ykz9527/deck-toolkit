@@ -72,7 +72,7 @@ description: Use when someone wants to turn a book or a long technical document 
 
 | 脚本 | 用法 | 作用 |
 | --- | --- | --- |
-| `scripts/prepare_source.py` | `python3 scripts/prepare_source.py <书.pdf\|文档.md\|.rst> --out <目录> [--pages 57-88 \| --pdf-pages 80-112 \| --lines 12-470]` | 预处理原文：按页取文字并标出 PDF 页序与印刷页码，去掉每页重复的页眉、页脚和水印（原文不写进任何文件），去掉公共缩进，算页码偏移，导出书签目录；`--pages` 等按范围另出一个环节的文字，可用逗号写多段。PDF 需要 poppler（`pdftotext`、`pdfinfo`），书签目录需要 `mutool` |
+| `scripts/prepare_source.py` | `python3 scripts/prepare_source.py <书.pdf\|文档.md\|.rst> --out <目录> [--pages 57-88 \| --pdf-pages 80-112 \| --lines 12-470]` | 预处理原文：按页取文字并标出 PDF 页序与印刷页码，去掉每页重复的页眉、页脚和水印（原文不写进任何文件），去掉公共缩进，算页码偏移，导出书签目录；`--pages` 等按范围另出一个环节的文字，可用逗号写多段；两栏排版加 `--reading-order`。PDF 需要 poppler（`pdftotext`、`pdfinfo`），书签目录需要 `mutool` |
 | `scripts/render.py` | `python3 scripts/render.py <guide.json> --check` | 校验原稿契约，不生成文件 |
 | | `... --out <输出目录>` | 生成多页 HTML 及 `guide.css`、`guide.js` 等 |
 | | `... --outline` | 列出已有的页（上级、下一页）、屏（组件）与术语规范屏，供定挂靠 |
