@@ -396,6 +396,10 @@ def validate_mind_map(guide, by_page, check):
     for n in nodes:
         nid = n.get('id')
         check(isinstance(n.get('label'), str) and n['label'].strip() and '[[' not in n['label'], f'知识导图 {nid}: label 是纯文字且不能为空')
+        note = n.get('note')
+        check(note is None or (isinstance(note, str) and note.strip() and '[[' not in note and '\n' not in note
+                               and sum(1 if ord(ch) < 128 else 2 for ch in note) <= 28),
+              f'知识导图 {nid}: note 是一行纯文字，不超过 14 个汉字宽')
         check(not n.get('parent') or n['parent'] in by_id, f'知识导图 {nid}: 上级节点 {n.get("parent")} 不存在')
         check(not n.get('concept') or n['concept'] in terms, f'知识导图 {nid}: 术语 {n.get("concept")} 不在 concepts 或 references 里')
         seen, cur = set(), n

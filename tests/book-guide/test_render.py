@@ -162,6 +162,13 @@ class ContractTests(unittest.TestCase):
         self.add_mind_map()
         render.validate(self.guide)
 
+    def test_mind_map_note_is_one_short_line(self):
+        mind = self.add_mind_map()
+        mind['nodes'][1]['note'] = '续行对齐左括号'
+        render.validate(self.guide)
+        mind['nodes'][1]['note'] = '续行要么对齐左括号要么悬挂缩进再多缩一层'
+        self.rejects('note 是一行纯文字')
+
     def test_mind_map_must_cover_every_concept(self):
         mind = self.add_mind_map()
         mind['nodes'][1].pop('concept')

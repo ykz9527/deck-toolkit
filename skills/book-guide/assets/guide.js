@@ -184,28 +184,48 @@
   }
 
 
-  function mindMap(el) { // 知识导图：术语与主题的树（实线），加上带说明的横向关系（虚线）；悬停一个节点只亮出它的关系
+  function mindMap(el) { // 知识导图：术语与主题的树（实线），加上带说明的横向关系（虚线）；节点可展开收起，悬停一个节点只亮出它的关系
     const mind=data.mindMap||{nodes:[],links:[]},nodes=mind.nodes.map(n=>({...n,children:[]})),byId=new Map(nodes.map(n=>[n.id,n]));
     nodes.forEach(n=>{if(byId.has(n.parent))byId.get(n.parent).children.push(n);});
-    let row=0;const depthGap=176,rowGap=44,width=140,height=34;
-    function layout(n,depth){n.x=depth*depthGap+20;if(n.children.length){n.children.forEach(c=>layout(c,depth+1));n.y=(n.children[0].y+n.children.at(-1).y)/2;}else{n.y=row++*rowGap+20;}}
-    const root=nodes.find(n=>!n.parent);if(!root)return;layout(root,0);
-    const mapWidth=Math.max(...nodes.map(n=>n.x))+width+40,mapHeight=Math.max(...nodes.map(n=>n.y))+height+20;
-    const curve=(a,b)=>{const ay=a.y+height/2,by=b.y+height/2;let x1,x2,c1,c2;if(Math.abs(a.x-b.x)<1){x1=x2=a.x+width;const bend=40+Math.min(160,Math.abs(ay-by)/5);c1=x1+bend;c2=x2+bend;}else{const fwd=b.x>a.x;x1=fwd?a.x+width:a.x;x2=fwd?b.x:b.x+width;c1=c2=(x1+x2)/2;}return {d:`M${x1} ${ay} C${c1} ${ay},${c2} ${by},${x2} ${by}`,mx:(x1+3*c1+3*c2+x2)/8,my:(ay+by)/2};};
+    const root=nodes.find(n=>!n.parent);if(!root)return;
+    const noted=nodes.some(n=>n.note),width=noted?208:140,height=noted?58:34,depthGap=width+44,rowGap=height+10;
+    const depthOf=n=>n.parent&&byId.has(n.parent)?depthOf(byId.get(n.parent))+1:0,hidden=n=>n.children.reduce((s,c)=>s+1+hidden(c),0);
+    nodes.forEach(n=>{n.depth=depthOf(n);});
+    // 初始展开：在约 28 个节点以内，尽量多展开几整层
+    let shown=0;for(let d=0;d<=Math.max(...nodes.map(n=>n.depth));d++){const total=nodes.filter(n=>n.depth<=d).length;if(d>0&&total>28)break;shown=d;}
+    let open=new Set(nodes.filter(n=>n.children.length&&n.depth<shown).map(n=>n.id));
     const links=(mind.links||[]).filter(l=>byId.has(l.from)&&byId.has(l.to));
-    const node=n=>{const r=n.concept&&data.references[n.concept],cls=`page-map-node mind-node ${n===root?'map-root':''} ${r?'':'mind-topic'}`,style=`left:${n.x}px;top:${n.y}px;width:${width}px;height:${height}px`;return r?`<a class="${cls}" data-page-link data-mind="${esc(n.id)}" href="${href(r)}" style="${style}"><strong>${esc(n.label)}</strong></a>`:`<span class="${cls}" data-mind="${esc(n.id)}" tabindex="0" style="${style}"><strong>${esc(n.label)}</strong></span>`;};
-    el.innerHTML=`<div class="page-map-tools"><div class="page-map-key"><button data-map-fit>适合窗口</button><span class="map-key-tree">包含</span><span class="map-key-out">关联</span><output class="map-focus-note"></output></div><div><button data-map-zoom="out" aria-label="缩小导图">−</button><output></output><button data-map-zoom="in" aria-label="放大导图">＋</button></div></div><div class="page-map-viewport"><div class="page-map-space"><div class="page-map-canvas" style="width:${mapWidth}px;height:${mapHeight}px"><svg viewBox="0 0 ${mapWidth} ${mapHeight}" aria-hidden="true">${nodes.filter(n=>byId.has(n.parent)).map(n=>{const p=byId.get(n.parent),x1=p.x+width,y1=p.y+height/2,x2=n.x,y2=n.y+height/2,m=(x1+x2)/2;return `<path d="M${x1} ${y1} C${m} ${y1},${m} ${y2},${x2} ${y2}"/>`;}).join('')}</svg><svg class="page-map-links mind-links" viewBox="0 0 ${mapWidth} ${mapHeight}" aria-hidden="true"><defs><marker id="mind-arrow" class="map-arrow-out" viewBox="0 0 10 10" markerWidth="9" markerHeight="9" refX="9" refY="5" orient="auto"><path d="M1 1 9 5 1 9z"/></marker></defs>${links.map((l,i)=>{const c=curve(byId.get(l.from),byId.get(l.to));return `<g class="map-link-out mind-link" data-from="${esc(l.from)}" data-to="${esc(l.to)}"><title>${esc(byId.get(l.from).label)} → ${esc(byId.get(l.to).label)}：${esc(l.label)}</title><path d="${c.d}" marker-end="url(#mind-arrow)"/></g>`;}).join('')}</svg>${nodes.map(node).join('')}</div></div></div><ul class="mind-relations" hidden></ul>`;
-    let scale=1;
-    function zoom(value){scale=Math.max(.25,Math.min(1.4,value));el.querySelector('.page-map-canvas').style.transform=`scale(${scale})`;el.querySelector('.page-map-space').style.width=`${mapWidth*scale}px`;el.querySelector('.page-map-space').style.height=`${mapHeight*scale}px`;el.querySelector('.page-map-tools output:not(.map-focus-note)').textContent=`${Math.round(scale*100)}%`;}
-    function fit(whole=true){const viewport=el.querySelector('.page-map-viewport');zoom(Math.min(1,(viewport.clientWidth-20)/mapWidth,whole?(viewport.clientHeight-20)/mapHeight:1));}
+    el.innerHTML=`<div class="page-map-tools"><div class="page-map-key"><button data-map-fit>适合窗口</button><button data-mind-all="open">全部展开</button><button data-mind-all="close">全部收起</button><span class="map-key-tree">包含</span><span class="map-key-out">关联</span><output class="map-focus-note"></output></div><div><button data-map-zoom="out" aria-label="缩小导图">−</button><output></output><button data-map-zoom="in" aria-label="放大导图">＋</button></div></div><div class="page-map-viewport"><div class="page-map-space"><div class="page-map-canvas"></div></div></div><ul class="mind-relations" hidden></ul>`;
+    const viewport=el.querySelector('.page-map-viewport'),space=el.querySelector('.page-map-space'),canvas=el.querySelector('.page-map-canvas'),note=el.querySelector('.map-focus-note'),panel=el.querySelector('.mind-relations');
+    let scale=1,mapWidth=0,mapHeight=0,shownIds=new Set();
+    const visible=id=>{let n=byId.get(id);while(n&&!shownIds.has(n.id))n=byId.get(n.parent);return n;}; // 收起时，关系线落到最近的可见上级
+    const curve=(a,b)=>{const ay=a.y+height/2,by=b.y+height/2;let x1,x2,c1,c2;if(Math.abs(a.x-b.x)<1){x1=x2=a.x+width;const bend=40+Math.min(160,Math.abs(ay-by)/5);c1=x1+bend;c2=x2+bend;}else{const fwd=b.x>a.x;x1=fwd?a.x+width:a.x;x2=fwd?b.x:b.x+width;c1=c2=(x1+x2)/2;}return `M${x1} ${ay} C${c1} ${ay},${c2} ${by},${x2} ${by}`;};
+    const node=n=>{const r=n.concept&&data.references[n.concept],cls=`page-map-node mind-node ${n===root?'map-root':''} ${r?'':'mind-topic'}`,style=`left:${n.x}px;top:${n.y}px;width:${width}px;height:${height}px`,body=`<strong>${esc(n.label)}</strong>${n.note?`<small>${esc(n.note)}</small>`:''}`;return r?`<a class="${cls}" data-page-link data-mind="${esc(n.id)}" href="${href(r)}" style="${style}">${body}</a>`:`<span class="${cls}" data-mind="${esc(n.id)}" tabindex="0" style="${style}">${body}</span>`;};
+    const toggle=n=>{const on=open.has(n.id);return `<button class="mind-toggle" data-mind-toggle="${esc(n.id)}" aria-expanded="${on}" aria-label="${on?'收起':'展开'}「${esc(n.label)}」" style="left:${n.x+width-4}px;top:${n.y+height/2}px">${on?'−':`+${hidden(n)}`}</button>`;};
+    function zoom(value){scale=Math.max(.25,Math.min(1.4,value));canvas.style.transform=`scale(${scale})`;space.style.width=`${mapWidth*scale}px`;space.style.height=`${mapHeight*scale}px`;el.querySelector('.page-map-tools output:not(.map-focus-note)').textContent=`${Math.round(scale*100)}%`;}
+    function fit(whole=true){zoom(Math.min(1,(viewport.clientWidth-20)/mapWidth,whole?(viewport.clientHeight-20)/mapHeight:1));}
+    function render(){
+      let row=0;const list=[];
+      (function lay(n,d){list.push(n);n.x=d*depthGap+20;const kids=open.has(n.id)?n.children:[];if(kids.length){kids.forEach(c=>lay(c,d+1));n.y=(kids[0].y+kids.at(-1).y)/2;}else{n.y=row++*rowGap+20;}})(root,0);
+      shownIds=new Set(list.map(n=>n.id));
+      mapWidth=Math.max(...list.map(n=>n.x))+width+48;mapHeight=Math.max(...list.map(n=>n.y))+height+20;
+      const drawn=new Set(),lines=links.map(l=>{const a=visible(l.from),b=visible(l.to),key=`${a.id}>${b.id}`;if(a===b||drawn.has(key))return '';drawn.add(key);const folded=a.id!==l.from||b.id!==l.to;return `<g class="map-link-out mind-link ${folded?'mind-link-folded':''}" data-a="${esc(a.id)}" data-b="${esc(b.id)}"><path d="${curve(a,b)}" marker-end="url(#mind-arrow)"/></g>`;}).join('');
+      canvas.style.width=`${mapWidth}px`;canvas.style.height=`${mapHeight}px`;
+      canvas.innerHTML=`<svg viewBox="0 0 ${mapWidth} ${mapHeight}" aria-hidden="true">${list.filter(n=>n!==root).map(n=>{const p=byId.get(n.parent),x1=p.x+width,y1=p.y+height/2,x2=n.x,y2=n.y+height/2,m=(x1+x2)/2;return `<path d="M${x1} ${y1} C${m} ${y1},${m} ${y2},${x2} ${y2}"/>`;}).join('')}</svg><svg class="page-map-links mind-links" viewBox="0 0 ${mapWidth} ${mapHeight}" aria-hidden="true"><defs><marker id="mind-arrow" class="map-arrow-out" viewBox="0 0 10 10" markerWidth="9" markerHeight="9" refX="9" refY="5" orient="auto"><path d="M1 1 9 5 1 9z"/></marker></defs>${lines}</svg>${list.map(node).join('')}${list.filter(n=>n.children.length).map(toggle).join('')}`;
+      zoom(scale);
+      canvas.querySelectorAll('.mind-node').forEach(x=>{x.addEventListener('mouseenter',()=>show(x.dataset.mind));x.addEventListener('focus',()=>show(x.dataset.mind));x.addEventListener('blur',clear);});
+      canvas.querySelectorAll('[data-mind-toggle]').forEach(b=>b.addEventListener('click',()=>flip(b.dataset.mindToggle)));
+    }
+    function keepPlace(id,change){const n=byId.get(id),before=n.y*scale-viewport.scrollTop;change();render();viewport.scrollTop=n.y*scale-before;} // 展开收起时，被点的节点留在原处
+    function flip(id){keepPlace(id,()=>{open.has(id)?open.delete(id):open.add(id);});canvas.querySelector(`[data-mind-toggle="${CSS.escape(id)}"]`)?.focus();}
+    function show(id){const n=byId.get(id);if(!n)return;const rel=new Set(),mine=links.filter(l=>{const a=visible(l.from),b=visible(l.to);return a!==b&&(a.id===id||b.id===id);});canvas.querySelectorAll('.mind-link').forEach(g=>{const on=g.dataset.a===id||g.dataset.b===id;g.classList.toggle('mind-link-on',on);if(on)rel.add(g.dataset.a===id?g.dataset.b:g.dataset.a);});canvas.classList.add('map-focusing');canvas.querySelectorAll('.mind-node').forEach(x=>{x.classList.toggle('map-focus',x.dataset.mind===id);x.classList.toggle('map-related',rel.has(x.dataset.mind)||x.dataset.mind===n.parent||n.children.some(c=>c.id===x.dataset.mind));});note.textContent=`${n.label}：关联 ${mine.length} 条`;panel.innerHTML=mine.map(l=>`<li><b>${esc(byId.get(l.from).label)}</b> → <b>${esc(byId.get(l.to).label)}</b><span>${esc(l.label)}</span></li>`).join('');panel.hidden=!mine.length;} // 关系说明列在角落的面板里，不画在图上，免得压住节点；收起的节点把里面术语的关系也列出来
+    function clear(){canvas.classList.remove('map-focusing');note.textContent='';panel.hidden=true;canvas.querySelectorAll('.mind-link-on,.map-focus,.map-related').forEach(x=>x.classList.remove('mind-link-on','map-focus','map-related'));}
     el.querySelector('[data-map-fit]').addEventListener('click',()=>fit());
+    el.querySelectorAll('[data-mind-all]').forEach(b=>b.addEventListener('click',()=>keepPlace(root.id,()=>{open=b.dataset.mindAll==='open'?new Set(nodes.filter(n=>n.children.length).map(n=>n.id)):new Set([root.id]);})));
     el.querySelectorAll('[data-map-zoom]').forEach(b=>b.addEventListener('click',()=>zoom(scale+(b.dataset.mapZoom==='in'?.1:-.1))));
-    requestAnimationFrame(()=>{fit(false);const viewport=el.querySelector('.page-map-viewport');viewport.scrollTop=(root.y+height/2)*scale-viewport.clientHeight/2;}); // 初始让根节点停在视口中间
-    const canvas=el.querySelector('.page-map-canvas'),note=el.querySelector('.map-focus-note'),panel=el.querySelector('.mind-relations');
-    function show(id){const n=byId.get(id);if(!n)return;const rel=new Set();el.querySelectorAll('.mind-link').forEach(g=>{const on=g.dataset.from===id||g.dataset.to===id;g.classList.toggle('mind-link-on',on);if(on)rel.add(g.dataset.from===id?g.dataset.to:g.dataset.from);});canvas.classList.add('map-focusing');el.querySelectorAll('.mind-node').forEach(x=>{x.classList.toggle('map-focus',x.dataset.mind===id);x.classList.toggle('map-related',rel.has(x.dataset.mind)||x.dataset.mind===n.parent||n.children.some(c=>c.id===x.dataset.mind));});note.textContent=`${n.label}：关联 ${rel.size} 个`;const mine=links.filter(l=>l.from===id||l.to===id);panel.innerHTML=mine.map(l=>`<li><b>${esc(byId.get(l.from).label)}</b> → <b>${esc(byId.get(l.to).label)}</b><span>${esc(l.label)}</span></li>`).join('');panel.hidden=!mine.length;} // 关系说明列在角落的面板里，不画在图上，免得压住节点
-    function clear(){canvas.classList.remove('map-focusing');note.textContent='';panel.hidden=true;el.querySelectorAll('.mind-link-on,.map-focus,.map-related').forEach(x=>x.classList.remove('mind-link-on','map-focus','map-related'));}
-    el.querySelectorAll('.mind-node').forEach(x=>{x.addEventListener('mouseenter',()=>show(x.dataset.mind));x.addEventListener('focus',()=>show(x.dataset.mind));x.addEventListener('blur',clear);});
     canvas.addEventListener('mouseleave',clear);
+    render();
+    requestAnimationFrame(()=>{fit(false);viewport.scrollTop=(root.y+height/2)*scale-viewport.clientHeight/2;}); // 初始让根节点停在视口中间
   }
 
 
@@ -549,7 +569,7 @@
     linkObserver.disconnect();
     const walker = document.createTreeWalker(readingRoot, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
-        if (!node.textContent.trim() || node.parentElement.closest('a,button,summary,label,select,textarea,input,code,pre,svg,.tm-term,.tm-cmd,.tm-card>strong,.fm-detail b,.screen-breadcrumbs,.business-coverage,.mind-relations,output')) return NodeFilter.FILTER_REJECT;
+        if (!node.textContent.trim() || node.parentElement.closest('a,button,summary,label,select,textarea,input,code,pre,svg,.tm-term,.tm-cmd,.tm-card>strong,.fm-detail b,.screen-breadcrumbs,.business-coverage,.mind-relations,.mind-node,output')) return NodeFilter.FILTER_REJECT;
         mentionPattern.lastIndex = 0;
         return mentionPattern.test(node.textContent) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       }
