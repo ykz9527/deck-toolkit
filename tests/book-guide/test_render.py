@@ -154,6 +154,7 @@ class ContractTests(unittest.TestCase):
                                          'component': {'type': 'mind-map'}, 'evidence': []}]}]})
         self.guide['mind_map'] = {'page': 'mind', 'nodes': [{'id': 'layout', 'label': '代码布局'},
                                                             {'id': 'hanging', 'label': '悬挂缩进', 'parent': 'layout', 'concept': 'hanging'},
+                                                            {'id': 'hanging-def', 'kind': 'sentence', 'tag': '定义', 'label': '续行比首行多缩进一层，左括号后不放参数', 'parent': 'hanging'},
                                                             {'id': 'indent', 'label': '四格缩进', 'parent': 'layout'}],
                                   'links': [{'from': 'hanging', 'to': 'indent', 'label': '续行也按四格'}]}
         return self.guide['mind_map']
@@ -162,12 +163,23 @@ class ContractTests(unittest.TestCase):
         self.add_mind_map()
         render.validate(self.guide)
 
-    def test_mind_map_note_is_one_short_line(self):
+    def test_mind_map_term_needs_a_sentence(self):
         mind = self.add_mind_map()
-        mind['nodes'][1]['note'] = '续行对齐左括号'
-        render.validate(self.guide)
-        mind['nodes'][1]['note'] = '续行要么对齐左括号要么悬挂缩进再多缩一层'
-        self.rejects('note 是一行纯文字')
+        mind['nodes'] = [n for n in mind['nodes'] if n['id'] != 'hanging-def']
+        self.rejects('术语节点下至少挂一个句子节点')
+
+    def test_mind_map_sentence_is_a_short_leaf(self):
+        mind = self.add_mind_map()
+        mind['nodes'].append({'id': 'under', 'label': '例子', 'parent': 'hanging-def'})
+        self.rejects('句子节点下面不能再挂节点')
+        mind['nodes'].pop()
+        mind['nodes'][2]['label'] = '续行' * 41
+        self.rejects('句子不超过 40 个汉字宽')
+
+    def test_mind_map_long_label_goes_into_a_sentence(self):
+        mind = self.add_mind_map()
+        mind['nodes'][3]['label'] = '四格缩进：每一层缩进用四个空格而不是制表符'
+        self.rejects('label 不超过 12 个汉字宽')
 
     def test_mind_map_must_cover_every_concept(self):
         mind = self.add_mind_map()

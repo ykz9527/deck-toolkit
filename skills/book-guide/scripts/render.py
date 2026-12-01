@@ -395,11 +395,17 @@ def validate_mind_map(guide, by_page, check):
     terms = set(guide.get('concepts', {})) | set(guide.get('references', {}))
     for n in nodes:
         nid = n.get('id')
-        check(isinstance(n.get('label'), str) and n['label'].strip() and '[[' not in n['label'], f'知识导图 {nid}: label 是纯文字且不能为空')
-        note = n.get('note')
-        check(note is None or (isinstance(note, str) and note.strip() and '[[' not in note and '\n' not in note
-                               and sum(1 if ord(ch) < 128 else 2 for ch in note) <= 28),
-              f'知识导图 {nid}: note 是一行纯文字，不超过 14 个汉字宽')
+        label = n.get('label')
+        check(isinstance(label, str) and label.strip() and '[[' not in label and '\n' not in label, f'知识导图 {nid}: label 是纯文字且不能为空')
+        width = sum(1 if ord(ch) < 128 else 2 for ch in label) if isinstance(label, str) else 0
+        if n.get('kind') == 'sentence':  # 句子节点：一句话（定义、例子……），只能是叶子，不链术语
+            check(width <= 80, f'知识导图 {nid}: 句子不超过 40 个汉字宽，长了就拆成两个句子节点')
+            check(not n.get('concept'), f'知识导图 {nid}: 句子节点不写 concept')
+            tag = n.get('tag')
+            check(tag is None or (isinstance(tag, str) and tag.strip() and len(tag) <= 4), f'知识导图 {nid}: tag 是不超过 4 个字的标签（定义、例子、对比……）')
+        else:
+            check(n.get('kind') is None, f'知识导图 {nid}: kind 只能是 sentence')
+            check(width <= 24, f'知识导图 {nid}: 术语和主题的 label 不超过 12 个汉字宽；要说明就挂一个句子节点')
         check(not n.get('parent') or n['parent'] in by_id, f'知识导图 {nid}: 上级节点 {n.get("parent")} 不存在')
         check(not n.get('concept') or n['concept'] in terms, f'知识导图 {nid}: 术语 {n.get("concept")} 不在 concepts 或 references 里')
         seen, cur = set(), n
@@ -409,6 +415,12 @@ def validate_mind_map(guide, by_page, check):
                 break
             seen.add(cur['id'])
             cur = by_id.get(cur['parent'])
+    for n in nodes:
+        parent = by_id.get(n.get('parent'), {})
+        check(parent.get('kind') != 'sentence', f'知识导图 {n.get("id")}: 句子节点下面不能再挂节点')
+        if n.get('concept'):
+            check(any(c.get('parent') == n.get('id') and c.get('kind') == 'sentence' for c in nodes),
+                  f'知识导图 {n.get("id")}: 术语节点下至少挂一个句子节点（通常是它的定义）')
     mapped = {n.get('concept') for n in nodes}
     missing = sorted(set(guide.get('concepts', {})) - mapped)
     check(not missing, f'知识导图缺少这些术语：{"、".join(missing)}（每个环节做完都要把新术语放进导图）')
