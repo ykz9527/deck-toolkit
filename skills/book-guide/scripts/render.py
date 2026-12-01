@@ -656,6 +656,17 @@ def validate(guide):
                             check(edge.get('from') in ids_in_map and edge.get('to') in ids_in_map and bool(re.fullmatch(r'[MLHVQCAZmlhvqcaz0-9 .,\-]+',edge.get('path',''))), f'{sid}: 流程图关系指向未知对象或缺少路径')
                             check(edge.get('kind','normal') in ('normal','failure','retry'), f'{sid}: 未知流程关系类型')
                             if edge.get('label'):check(all(isinstance(edge.get(k),(int,float)) for k in ('x','y')), f'{sid}: 流程分支缺少条件标签位置')
+                # 标签、标题按纯文字显示，[[术语|文字]] 只在正文 text 里解析；写进标签会原样露出方括号
+                def plain_fields(node):
+                    if isinstance(node, dict):
+                        for key, value in node.items():
+                            if key in ('label', 'title', 'nav', 'subject') and isinstance(value, str):
+                                yield value
+                            yield from plain_fields(value)
+                    elif isinstance(node, list):
+                        for item in node:
+                            yield from plain_fields(item)
+                check(not any('[[' in v for v in plain_fields({'title': s.get('title', ''), 'nav': s.get('nav', ''), 'component': component})), f'{sid}: 标签与标题不解析 [[术语|文字]]，链接只写在正文 text 里')
                 if kind == 'reference-table':
                     rows=component.get('rows',[])
                     check(bool(rows) and all(r.get('label') and r.get('text') for r in rows), f'{sid}: 静态说明需要明确的关系或规则')

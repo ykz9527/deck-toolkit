@@ -142,6 +142,10 @@ class ContractTests(unittest.TestCase):
         del screen(self.guide, 'hanging')['component']['summary']
         self.rejects('概念预览')
 
+    def test_link_markup_in_label_is_rejected(self):
+        screen(self.guide, 'indent')['component']['rows'][0]['label'] = '[[hanging|悬挂缩进]]'
+        self.rejects('标签与标题不解析')
+
     def test_dial_tick_must_be_boolean(self):
         scene = self.dial_scene()
         scene['bands'][0]['tick'] = 'no'

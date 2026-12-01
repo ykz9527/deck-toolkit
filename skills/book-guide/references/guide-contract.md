@@ -1,6 +1,6 @@
 # 原稿契约（guide.json）
 
-原稿是 JSON，正文接受普通文本与 `[[引用ID|显示文字]]` 标记，渲染器负责转义。本文只覆盖按书组织（`organization: "book"`）和下面列出的通用组件；字段以 `scripts/render.py --check` 的校验为准，报错信息里一般直接写了改法。
+原稿是 JSON，正文（`description`、`text` 等）接受普通文本与 `[[引用ID|显示文字]]` 标记，渲染器负责转义；`label`、`title`、`nav`、`subject` 按纯文字显示，不能写这个标记（校验会报错）。本文只覆盖按书组织（`organization: "book"`）和下面列出的通用组件；字段以 `scripts/render.py --check` 的校验为准，报错信息里一般直接写了改法。
 
 渲染器不是完整的 JSON Schema 引擎，也不判断叙述是否正确。生成物内嵌数据，携带本地 CSS/JS，通过本地 HTTP 查看。呈现规则见 [design.md](design.md)，依据来源见 [evidence-sources.md](evidence-sources.md)，知识类型见 [knowledge-types.md](knowledge-types.md)。
 
