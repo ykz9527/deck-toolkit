@@ -146,6 +146,40 @@ class ContractTests(unittest.TestCase):
         screen(self.guide, 'indent')['component']['rows'][0]['label'] = '[[hanging|悬挂缩进]]'
         self.rejects('标签与标题不解析')
 
+    def add_mind_map(self):
+        self.guide['pages'].append({'id': 'mind', 'kind': 'detail', 'title': '知识导图', 'subtitle': '术语之间的关系', 'parent': 'index',
+                                    'storylines': [{'subject': '知识导图', 'screens': [
+                                        {'id': 'mind-map', 'nav': '导图', 'title': '知识导图', 'objective': '看到术语之间的关系',
+                                         'description': '术语按包含关系排成树。', 'role': 'navigation',
+                                         'component': {'type': 'mind-map'}, 'evidence': []}]}]})
+        self.guide['mind_map'] = {'page': 'mind', 'nodes': [{'id': 'layout', 'label': '代码布局'},
+                                                            {'id': 'hanging', 'label': '悬挂缩进', 'parent': 'layout', 'concept': 'hanging'},
+                                                            {'id': 'indent', 'label': '四格缩进', 'parent': 'layout'}],
+                                  'links': [{'from': 'hanging', 'to': 'indent', 'label': '续行也按四格'}]}
+        return self.guide['mind_map']
+
+    def test_mind_map_validates(self):
+        self.add_mind_map()
+        render.validate(self.guide)
+
+    def test_mind_map_must_cover_every_concept(self):
+        mind = self.add_mind_map()
+        mind['nodes'][1].pop('concept')
+        self.rejects('知识导图缺少这些术语')
+
+    def test_mind_map_parent_and_links_must_exist(self):
+        mind = self.add_mind_map()
+        mind['nodes'][2]['parent'] = 'nowhere'
+        self.rejects('上级节点')
+        mind['nodes'][2]['parent'] = 'layout'
+        mind['links'][0]['to'] = 'nowhere'
+        self.rejects('两端必须是不同的已有节点')
+
+    def test_mind_map_has_one_root(self):
+        mind = self.add_mind_map()
+        mind['nodes'][2].pop('parent')
+        self.rejects('只能有一个根节点')
+
     def test_dial_tick_must_be_boolean(self):
         scene = self.dial_scene()
         scene['bands'][0]['tick'] = 'no'

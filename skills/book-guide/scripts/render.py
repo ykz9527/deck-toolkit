@@ -21,7 +21,7 @@ SOURCE_ROOT = Path.cwd()
 ID = re.compile(r"^[a-z][a-z0-9-]*$")
 TERM = re.compile(r"\[\[([a-z][a-z0-9-]*)(?:\|([^\]]+))?\]\]")
 BOOK_WORDS = re.compile(r'(?<!证)书(?:中|里|写作|的作者|附带|上说)|本书|这本书')
-COMPONENTS = {'process-map', 'reference-table', 'page-map', 'architecture-map', 'lease-handoff', 'containment', 'condition-matrix', 'scene', 'terminal', 'layers', 'feature-map', 'manifest'} | figures.FIGURES
+COMPONENTS = {'process-map', 'reference-table', 'page-map', 'mind-map', 'architecture-map', 'lease-handoff', 'containment', 'condition-matrix', 'scene', 'terminal', 'layers', 'feature-map', 'manifest'} | figures.FIGURES
 # 术语规范屏可用的组件（术语预览能画出它们的摘要）
 CONCEPT_COMPONENTS = {'reference-table', 'containment', 'condition-matrix'}
 SUMMARY_COMPONENTS = {'scene', 'lane-timeline', 'placement-board', 'attachment-map', 'object-graph', 'message-sequence'}
@@ -378,11 +378,46 @@ def validate_scene(sid, c, check):
         check(bool(c.get('question')) and len(options) >= 2 and isinstance(c.get('truth'), int) and 0 <= c['truth'] < len(options) and bool(c.get('reveal')), f'{sid}: 先猜后看需要问题、选项、正确答案与揭晓说明')
 
 
+def validate_mind_map(guide, by_page, check):
+    """知识导图：术语与主题组成的一棵树，加上带说明的横向关系。每个环节做完都补，所以要求覆盖全部概念。"""
+    mind = guide.get('mind_map')
+    if not mind:
+        return
+    page = by_page.get(mind.get('page'), {})
+    ss = screens(page) if page else []
+    check(len(ss) == 1 and ss[0]['component']['type'] == 'mind-map' and ss[0].get('role') == 'navigation', '知识导图页不存在，或不是只含一个 mind-map 导航屏的页')
+    nodes = mind.get('nodes', [])
+    ids = [n.get('id') for n in nodes]
+    check(len(ids) == len(set(ids)) and all(ids), '知识导图节点缺 id 或 id 重复')
+    by_id = {n.get('id'): n for n in nodes}
+    roots = [n for n in nodes if not n.get('parent')]
+    check(len(roots) == 1, '知识导图只能有一个根节点')
+    terms = set(guide.get('concepts', {})) | set(guide.get('references', {}))
+    for n in nodes:
+        nid = n.get('id')
+        check(isinstance(n.get('label'), str) and n['label'].strip() and '[[' not in n['label'], f'知识导图 {nid}: label 是纯文字且不能为空')
+        check(not n.get('parent') or n['parent'] in by_id, f'知识导图 {nid}: 上级节点 {n.get("parent")} 不存在')
+        check(not n.get('concept') or n['concept'] in terms, f'知识导图 {nid}: 术语 {n.get("concept")} 不在 concepts 或 references 里')
+        seen, cur = set(), n
+        while cur and cur.get('parent'):
+            check(cur['id'] not in seen, f'知识导图 {nid}: 上级关系成环')
+            if cur['id'] in seen:
+                break
+            seen.add(cur['id'])
+            cur = by_id.get(cur['parent'])
+    mapped = {n.get('concept') for n in nodes}
+    missing = sorted(set(guide.get('concepts', {})) - mapped)
+    check(not missing, f'知识导图缺少这些术语：{"、".join(missing)}（每个环节做完都要把新术语放进导图）')
+    for link in mind.get('links', []):
+        check(link.get('from') in by_id and link.get('to') in by_id and link.get('from') != link.get('to'), f'知识导图关系 {link.get("from")} → {link.get("to")}: 两端必须是不同的已有节点')
+        check(isinstance(link.get('label'), str) and link['label'].strip(), f'知识导图关系 {link.get("from")} → {link.get("to")}: 缺少说明')
+
+
 def validate_lecture(screen, check):
     sid, c = screen['id'], screen['component']
     lecture = screen.get('lecture')
     # Lectures are optional: only screens with much to follow in order carry one (DESIGN.md「讲稿」).
-    applicable = c.get('type') not in ('page-map','scene','terminal','manifest') and screen.get('role') != 'navigation'
+    applicable = c.get('type') not in ('page-map','mind-map','scene','terminal','manifest') and screen.get('role') != 'navigation'
     check(not lecture or applicable, f'{sid}: 该屏自带引导，不配讲稿')
     if not lecture: return
     steps = lecture.get('steps', [])
@@ -577,7 +612,7 @@ def validate(guide):
                 check(kind in COMPONENTS, f'{sid}: 未实现的组件 {kind}')
                 check(not component.get('note') or kind in ('scene', 'terminal'), f'{sid}: 组件不能附加解释段落')
                 evidence = s.get('evidence', [])
-                check(bool(evidence) or (s.get('role')=='navigation' and kind=='page-map'), f'{sid}: 缺少句子依据')
+                check(bool(evidence) or (s.get('role')=='navigation' and kind in ('page-map', 'mind-map')), f'{sid}: 缺少句子依据')
                 check(len({c.get('id') for c in evidence}) == len(evidence), f'{sid}: 句子 ID 重复')
                 ranges = []
                 for claim in evidence:
@@ -761,6 +796,7 @@ def validate(guide):
     map_page = guide.get('map_page')
     if map_page:
         check(map_page in by_page and len(screens(by_page[map_page])) == 1 and screens(by_page[map_page])[0]['component']['type'] == 'page-map', '讲解纵览目标不存在或不是单屏页面图')
+    validate_mind_map(guide, by_page, check)
     concept_page = None
     if 'index' in by_page:
         check(by_page['index'].get('kind') == 'home', '最高层入口必须是对象首页')
@@ -998,7 +1034,7 @@ def render(guide, out):
                 chapters.append(f'''<section class="screen home-view" id="home" aria-labelledby="home-title"><div class="screen-content" tabindex="0" aria-label="首页入口"><div class="home-intro"><h1 id="home-title">{e(page['title'])}</h1><p>{e(page['home_intro'])}</p></div><nav class="home-entries component" data-component="page-entries" aria-label="首页讲解入口">{''.join(cards)}</nav></div></section>''')
         metadata = [{'id':p['id'], 'title':p['title'], 'summary':p.get('summary',p['title']), 'parent':p.get('parent'), 'first':first(p), 'links':page_links(p, guide.get('references', {})), 'screens':['home'] if p['kind']=='home' else [s['id'] for s in screens(p)], 'screenLabels':{'home':p['title']} if p['kind']=='home' else {s['id']:s['nav'] for s in screens(p)}} for p in pages.values()]
         schema = card_schema()
-        payload = json.dumps({'guide':guide['title'], 'page':page, 'pages':metadata, 'mainline':{'pages':line, 'groups':line_groups}, 'mapPage':guide.get('map_page'), 'concepts':concepts, 'references':references, 'sources':guide['sources'], 'knowledge':guide['knowledge'], 'cardTypes':{t['id']:t for t in schema['card_types']}}, ensure_ascii=False).replace('<', '\\u003c')
+        payload = json.dumps({'guide':guide['title'], 'page':page, 'pages':metadata, 'mainline':{'pages':line, 'groups':line_groups}, 'mapPage':guide.get('map_page'), 'mindMap':guide.get('mind_map') if pid == (guide.get('mind_map') or {}).get('page') else None, 'concepts':concepts, 'references':references, 'sources':guide['sources'], 'knowledge':guide['knowledge'], 'cardTypes':{t['id']:t for t in schema['card_types']}}, ensure_ascii=False).replace('<', '\\u003c')
         rail = ''
         if line:
             spans = []
@@ -1010,6 +1046,9 @@ def render(guide, out):
             rail = f'<nav class="mainline-rail" aria-label="主线进度"><div class="mainline-groups">{"".join(spans)}</div><span class="mainline-status">{status}</span></nav>'
         map_page = guide.get('map_page')
         map_link = f'<a class="overview-map-entry" data-page-link href="{map_page}.html#{first(pages[map_page])}" '+('aria-current="page"' if pid==map_page else '')+'>讲解纵览</a>' if map_page else ''
+        mind_page = (guide.get('mind_map') or {}).get('page')
+        if mind_page:
+            map_link = f'<a class="overview-map-entry" data-page-link href="{mind_page}.html#{first(pages[mind_page])}" '+('aria-current="page"' if pid==mind_page else '')+'>知识导图</a>' + map_link
         document = f'''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{e(page['subtitle'])}"><title>{e(page['title'])} · {e(guide['name'])}</title><link rel="icon" href="data:,"><link rel="stylesheet" href="guide.css"><script src="navigation.js"></script><script defer src="lecture-adapters.js"></script><script defer src="lecture.js"></script><script defer src="guide.js"></script></head>
 <body data-page="{pid}" class="{'has-screen-nav' if len(ss)>1 else ''}{' has-mainline' if line else ''}"><a class="skip-link" href="#main">跳到正文</a>

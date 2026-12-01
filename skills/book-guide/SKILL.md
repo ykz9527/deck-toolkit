@@ -7,7 +7,7 @@ description: Use when someone wants to turn a book or a long technical document 
 
 ## 定位
 
-把一本书或一份长文档，按它背后的逻辑树做成多页、可交互的网页书。文字是线性的，逻辑是一棵树：第一个环节是主干，后面的环节加深主干上的节点，页尾「下一页」保留文档的建议顺序，术语和横向链接把树连成网。
+把一本书或一份长文档做成多页、可交互的网页书。页按内容的包含关系排成一棵树（书 → 章 → 节），页尾「下一页」沿这棵树按文档的建议顺序串成一条线；知识之间的关系（前提、例子、同一机制）不靠挂靠表达，而用术语、横向链接和一张随环节生长的知识导图表达。
 
 和 deck 家族其他 skill 的区别：
 
@@ -28,7 +28,7 @@ description: Use when someone wants to turn a book or a long technical document 
 
 ## 原则摘要
 
-1. 按文档背后的逻辑树组织，留一条建议顺序；先后的内容不并列。
+1. 页树只表示包含关系，留一条建议顺序；知识关系进横向链接和知识导图；先后的内容不并列。
 2. 页面用主题名指路，不用章节编号；`platform` 模式下页面完全不露出参考了原文。
 3. 知识点一个不少，原文里没有的不加。
 4. 文字贴着原文的论证写，但自己组织结构，不逐句换词；保留原文的限定词。
@@ -43,11 +43,11 @@ description: Use when someone wants to turn a book or a long technical document 
 
 | 步 | 做什么 | 打开 |
 | --- | --- | --- |
-| 开工前 | 整本书或长文档：预处理原文，拆环节，定挂靠、依赖、取舍和术语种子表（只做一章时跳过） | [references/book-plan.md](references/book-plan.md) |
+| 开工前 | 整本书或长文档：预处理原文，拆环节，定上级页、知识关系、依赖、取舍和术语种子表（只做一章时跳过） | [references/book-plan.md](references/book-plan.md) |
 | | **确认点**：全书规划给用户看 | |
 | 0–2 | 读源定主线；拆知识点；标知识类型，写理解目标与检验问题 | [references/step-0-2-read-and-split.md](references/step-0-2-read-and-split.md) |
 | 3 | 定依据来源（`source` 默认；`platform` 另记类型缺口） | [references/step-3-evidence-source.md](references/step-3-evidence-source.md) |
-| 4 | 定挂靠节点；排页与屏；承接与横向链接 | [references/step-4-pages-and-screens.md](references/step-4-pages-and-screens.md) |
+| 4 | 定上级页；排页与屏；承接、横向链接与知识导图 | [references/step-4-pages-and-screens.md](references/step-4-pages-and-screens.md) |
 | | **确认点**：知识点、依据来源、大纲一次给用户看 | |
 | 5 | 每屏写论点，按关系选组件 | [references/step-5-claims-and-components.md](references/step-5-claims-and-components.md) |
 | 6 | 写原稿：正文、场景、依据 | [references/step-6-write-and-evidence.md](references/step-6-write-and-evidence.md) |
@@ -75,7 +75,7 @@ description: Use when someone wants to turn a book or a long technical document 
 | `scripts/prepare_source.py` | `python3 scripts/prepare_source.py <书.pdf\|文档.md\|.rst> --out <目录> [--pages 57-88 \| --pdf-pages 80-112 \| --lines 12-470]` | 预处理原文：按页取文字并标出 PDF 页序与印刷页码，去掉每页重复的页眉、页脚和水印（原文不写进任何文件），去掉公共缩进，算页码偏移，导出书签目录；`--pages` 等按范围另出一个环节的文字，可用逗号写多段；两栏排版加 `--reading-order`。PDF 需要 poppler（`pdftotext`、`pdfinfo`），书签目录需要 `mutool` |
 | `scripts/render.py` | `python3 scripts/render.py <guide.json> --check` | 校验原稿契约，不生成文件 |
 | | `... --out <输出目录>` | 生成多页 HTML 及 `guide.css`、`guide.js` 等 |
-| | `... --outline` | 列出已有的页（上级、下一页）、屏（组件）与术语规范屏，供定挂靠 |
+| | `... --outline` | 列出已有的页（上级、下一页）、屏（组件）与术语规范屏，供定上级页 |
 | | `... --cards <类型字典.json>` | 换知识卡类型字典（默认 `templates/cards.json`） |
 | | `... --source-root <目录>` | 源码快照根目录，用来核对 `code_function` 卡的文件、`sha256`、摘录与行号 |
 | `scripts/check_pages.js` | `node scripts/check_pages.js <guide.json> <输出目录> [--book] [--only 页#屏] [--shots 目录] [--theme warm]` | 1440×900 无头浏览器逐屏检查：屏高、文字重叠与越界、截断、点不到的控件、脚本错误；场景与终端走遍全部状态；导出截图与 `text.txt`。依赖 Playwright（`npm i playwright`，或设 `PLAYWRIGHT_MODULE`、`CHROMIUM_PATH`） |

@@ -184,6 +184,31 @@
   }
 
 
+  function mindMap(el) { // 知识导图：术语与主题的树（实线），加上带说明的横向关系（虚线）；悬停一个节点只亮出它的关系
+    const mind=data.mindMap||{nodes:[],links:[]},nodes=mind.nodes.map(n=>({...n,children:[]})),byId=new Map(nodes.map(n=>[n.id,n]));
+    nodes.forEach(n=>{if(byId.has(n.parent))byId.get(n.parent).children.push(n);});
+    let row=0;const depthGap=176,rowGap=44,width=140,height=34;
+    function layout(n,depth){n.x=depth*depthGap+20;if(n.children.length){n.children.forEach(c=>layout(c,depth+1));n.y=(n.children[0].y+n.children.at(-1).y)/2;}else{n.y=row++*rowGap+20;}}
+    const root=nodes.find(n=>!n.parent);if(!root)return;layout(root,0);
+    const mapWidth=Math.max(...nodes.map(n=>n.x))+width+40,mapHeight=Math.max(...nodes.map(n=>n.y))+height+20;
+    const curve=(a,b)=>{const ay=a.y+height/2,by=b.y+height/2;let x1,x2,c1,c2;if(Math.abs(a.x-b.x)<1){x1=x2=a.x+width;const bend=40+Math.min(160,Math.abs(ay-by)/5);c1=x1+bend;c2=x2+bend;}else{const fwd=b.x>a.x;x1=fwd?a.x+width:a.x;x2=fwd?b.x:b.x+width;c1=c2=(x1+x2)/2;}return {d:`M${x1} ${ay} C${c1} ${ay},${c2} ${by},${x2} ${by}`,mx:(x1+3*c1+3*c2+x2)/8,my:(ay+by)/2};};
+    const links=(mind.links||[]).filter(l=>byId.has(l.from)&&byId.has(l.to));
+    const node=n=>{const r=n.concept&&data.references[n.concept],cls=`page-map-node mind-node ${n===root?'map-root':''} ${r?'':'mind-topic'}`,style=`left:${n.x}px;top:${n.y}px;width:${width}px;height:${height}px`;return r?`<a class="${cls}" data-page-link data-mind="${esc(n.id)}" href="${href(r)}" style="${style}"><strong>${esc(n.label)}</strong></a>`:`<span class="${cls}" data-mind="${esc(n.id)}" tabindex="0" style="${style}"><strong>${esc(n.label)}</strong></span>`;};
+    el.innerHTML=`<div class="page-map-tools"><div class="page-map-key"><button data-map-fit>适合窗口</button><span class="map-key-tree">包含</span><span class="map-key-out">关联</span><output class="map-focus-note"></output></div><div><button data-map-zoom="out" aria-label="缩小导图">−</button><output></output><button data-map-zoom="in" aria-label="放大导图">＋</button></div></div><div class="page-map-viewport"><div class="page-map-space"><div class="page-map-canvas" style="width:${mapWidth}px;height:${mapHeight}px"><svg viewBox="0 0 ${mapWidth} ${mapHeight}" aria-hidden="true">${nodes.filter(n=>byId.has(n.parent)).map(n=>{const p=byId.get(n.parent),x1=p.x+width,y1=p.y+height/2,x2=n.x,y2=n.y+height/2,m=(x1+x2)/2;return `<path d="M${x1} ${y1} C${m} ${y1},${m} ${y2},${x2} ${y2}"/>`;}).join('')}</svg><svg class="page-map-links mind-links" viewBox="0 0 ${mapWidth} ${mapHeight}" aria-hidden="true"><defs><marker id="mind-arrow" class="map-arrow-out" viewBox="0 0 10 10" markerWidth="9" markerHeight="9" refX="9" refY="5" orient="auto"><path d="M1 1 9 5 1 9z"/></marker></defs>${links.map((l,i)=>{const c=curve(byId.get(l.from),byId.get(l.to));return `<g class="map-link-out mind-link" data-from="${esc(l.from)}" data-to="${esc(l.to)}"><title>${esc(byId.get(l.from).label)} → ${esc(byId.get(l.to).label)}：${esc(l.label)}</title><path d="${c.d}" marker-end="url(#mind-arrow)"/></g>`;}).join('')}</svg>${nodes.map(node).join('')}</div></div></div><ul class="mind-relations" hidden></ul>`;
+    let scale=1;
+    function zoom(value){scale=Math.max(.25,Math.min(1.4,value));el.querySelector('.page-map-canvas').style.transform=`scale(${scale})`;el.querySelector('.page-map-space').style.width=`${mapWidth*scale}px`;el.querySelector('.page-map-space').style.height=`${mapHeight*scale}px`;el.querySelector('.page-map-tools output:not(.map-focus-note)').textContent=`${Math.round(scale*100)}%`;}
+    function fit(whole=true){const viewport=el.querySelector('.page-map-viewport');zoom(Math.min(1,(viewport.clientWidth-20)/mapWidth,whole?(viewport.clientHeight-20)/mapHeight:1));}
+    el.querySelector('[data-map-fit]').addEventListener('click',()=>fit());
+    el.querySelectorAll('[data-map-zoom]').forEach(b=>b.addEventListener('click',()=>zoom(scale+(b.dataset.mapZoom==='in'?.1:-.1))));
+    requestAnimationFrame(()=>{fit(false);const viewport=el.querySelector('.page-map-viewport');viewport.scrollTop=(root.y+height/2)*scale-viewport.clientHeight/2;}); // 初始让根节点停在视口中间
+    const canvas=el.querySelector('.page-map-canvas'),note=el.querySelector('.map-focus-note'),panel=el.querySelector('.mind-relations');
+    function show(id){const n=byId.get(id);if(!n)return;const rel=new Set();el.querySelectorAll('.mind-link').forEach(g=>{const on=g.dataset.from===id||g.dataset.to===id;g.classList.toggle('mind-link-on',on);if(on)rel.add(g.dataset.from===id?g.dataset.to:g.dataset.from);});canvas.classList.add('map-focusing');el.querySelectorAll('.mind-node').forEach(x=>{x.classList.toggle('map-focus',x.dataset.mind===id);x.classList.toggle('map-related',rel.has(x.dataset.mind)||x.dataset.mind===n.parent||n.children.some(c=>c.id===x.dataset.mind));});note.textContent=`${n.label}：关联 ${rel.size} 个`;const mine=links.filter(l=>l.from===id||l.to===id);panel.innerHTML=mine.map(l=>`<li><b>${esc(byId.get(l.from).label)}</b> → <b>${esc(byId.get(l.to).label)}</b><span>${esc(l.label)}</span></li>`).join('');panel.hidden=!mine.length;} // 关系说明列在角落的面板里，不画在图上，免得压住节点
+    function clear(){canvas.classList.remove('map-focusing');note.textContent='';panel.hidden=true;el.querySelectorAll('.mind-link-on,.map-focus,.map-related').forEach(x=>x.classList.remove('mind-link-on','map-focus','map-related'));}
+    el.querySelectorAll('.mind-node').forEach(x=>{x.addEventListener('mouseenter',()=>show(x.dataset.mind));x.addEventListener('focus',()=>show(x.dataset.mind));x.addEventListener('blur',clear);});
+    canvas.addEventListener('mouseleave',clear);
+  }
+
+
   function mapFocus(el,byId,width,height){ // 讲解纵览：悬停或聚焦一页，画出它的主线前后页、链出与链入，其余页变淡
     const layer=el.querySelector('.page-map-links g'),canvas=el.querySelector('.page-map-canvas'),note=el.querySelector('.map-focus-note'),line=data.mainline.pages||[],incoming=new Map();
     byId.forEach(p=>Object.entries(p.links||{}).forEach(([t,n])=>{if(!incoming.has(t))incoming.set(t,{});incoming.get(t)[p.id]=n;}));
@@ -515,7 +540,7 @@
     if(stored(`${data.page.id}:${el.dataset.id}:example-open`)){initialize();details.open=true;}
   }
 
-  const components = {'process-map':processMap,'reference-table':referenceTable,'layers':layers,'page-map':pageMap,'lease-handoff':leaseHandoff,'architecture-map':architectureMap,'containment':relationScene,'condition-matrix':relationScene,'scene':scene,'terminal':terminal,'feature-map':featureMap,'manifest':manifest};
+  const components = {'process-map':processMap,'reference-table':referenceTable,'layers':layers,'page-map':pageMap,'mind-map':mindMap,'lease-handoff':leaseHandoff,'architecture-map':architectureMap,'containment':relationScene,'condition-matrix':relationScene,'scene':scene,'terminal':terminal,'feature-map':featureMap,'manifest':manifest};
   contentScreens.forEach(screen => renderComponent(document.querySelector(`[data-id="${screen.id}"]`), screen.component));
 
   const readingRoot = document.querySelector('.reading-layout');
@@ -524,7 +549,7 @@
     linkObserver.disconnect();
     const walker = document.createTreeWalker(readingRoot, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
-        if (!node.textContent.trim() || node.parentElement.closest('a,button,summary,label,select,textarea,input,code,pre,svg,.tm-term,.tm-cmd,.tm-card>strong,.fm-detail b,.screen-breadcrumbs,.business-coverage,output')) return NodeFilter.FILTER_REJECT;
+        if (!node.textContent.trim() || node.parentElement.closest('a,button,summary,label,select,textarea,input,code,pre,svg,.tm-term,.tm-cmd,.tm-card>strong,.fm-detail b,.screen-breadcrumbs,.business-coverage,.mind-relations,output')) return NodeFilter.FILTER_REJECT;
         mentionPattern.lastIndex = 0;
         return mentionPattern.test(node.textContent) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       }
@@ -772,7 +797,7 @@
   const readPages = new Set(stored(readKey) || []);
   if (line.includes(data.page.id)) { readPages.add(data.page.id); stored(readKey,[...readPages]); }
   function jumpKind(a, page) {
-    if (!line.length || data.page.id === data.mapPage || a.closest('.page-next,.mainline-rail,.page-breadcrumbs,.overview-map-entry,.home-start,.brand,.jump-return')) return null;
+    if (!line.length || data.page.id === data.mapPage || data.mindMap || a.closest('.page-next,.mainline-rail,.page-breadcrumbs,.overview-map-entry,.home-start,.brand,.jump-return')) return null;
     const target = pageById.get(page), screen = new URL(a.getAttribute('href'), location.href).hash.slice(1) || target.first;
     return groupStarts.has(page) && screen === target.first && !a.classList.contains('term') ? 'deep' : 'side';
   }
