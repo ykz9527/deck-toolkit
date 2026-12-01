@@ -24,6 +24,7 @@ BOOK_WORDS = re.compile(r'(?<!证)书(?:中|里|写作|的作者|附带|上说)|
 COMPONENTS = {'process-map', 'reference-table', 'page-map', 'architecture-map', 'lease-handoff', 'containment', 'condition-matrix', 'scene', 'terminal', 'layers', 'feature-map', 'manifest'} | figures.FIGURES
 # 术语规范屏可用的组件（术语预览能画出它们的摘要）
 CONCEPT_COMPONENTS = {'reference-table', 'containment', 'condition-matrix'}
+SUMMARY_COMPONENTS = {'scene', 'lane-timeline', 'placement-board', 'attachment-map', 'object-graph', 'message-sequence'}
 SCENE_MACHINES = {'step', 'select', 'inspect', 'dial', 'ripple', 'bet'}
 SCENE_TAGS = {'svg', 'g', 'rect', 'circle', 'ellipse', 'line', 'path', 'polyline', 'polygon', 'text', 'tspan', 'title'}
 SCENE_ATTRS = {'viewBox', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'd', 'points', 'class', 'transform', 'text-anchor', 'dominant-baseline', 'font-size', 'font-weight', 'stroke-dasharray', 'marker-end', 'marker-start', 'opacity', 'aria-label', 'role', 'data-s', 'data-only', 'data-k', 'data-x', 'data-min', 'data-max', 'data-id', 'data-from', 'data-to', 'data-p', 'data-until'}
@@ -32,7 +33,9 @@ SCENE_CLASSES = {'sc-box', 'sc-core', 'sc-ext', 'sc-ok', 'sc-warn', 'sc-bad', 's
                  'sc-lane', 'sc-tick', 'sc-cursor', 'sc-cursor-tag', 'sc-cursor-text', 'sc-t-ok', 'sc-t-wait', 'sc-t-bad', 'sc-t-act', 'sc-num', 'sc-pill', 'sc-pill-on', 'sc-pill-text-on',
                  'sc-ln', 'sc-ln-ok', 'sc-ln-wait', 'sc-ln-bad', 'sc-ln-act', 'sc-ln-idle', 'sc-ln-dash', 'sc-mono', 'sc-veil', 'sc-cell', 'sc-rel', 'sc-rel-select', 'sc-rel-owner', 'sc-rel-ref',
                  'sc-rel-bind', 'sc-rel-create', 'sc-rel-text', 'sc-kind', 'sc-kind-text', 'sc-key', 'sc-chg', 'sc-strike', 'sc-new', 'sc-t-idle', 'sc-fs12', 'sc-fs14', 'sc-fs16', 'sc-fs20',
-                 'sc-band', 'sc-halo', 'sc-halo-act', 'sc-note'}
+                 'sc-band', 'sc-halo', 'sc-halo-act', 'sc-note',
+                 # 数据图：中性条、警示条、强调条、刻度线与刻度字
+                 'sc-bar', 'sc-bar-bad', 'sc-bar-hot', 'sc-axis', 'sc-grid'}
 
 def card_schema():
     return json.loads(CARDS.read_text(encoding='utf-8'))
@@ -365,6 +368,7 @@ def validate_scene(sid, c, check):
         check(all(isinstance(b.get('mark', 0), (int, float)) and d.get('min', 0) <= b.get('mark', d.get('min', 0)) <= d.get('max', 0) for b in bands), f'{sid}: 滑块刻度 mark 需在取值范围内')
         check(all(set(v.split()) <= {b.get('key') for b in bands} for v in attr('data-k')), f'{sid}: 滑块元素指向不存在的分段')
         check(all(b.get('tone', 'neutral') in ('ok', 'warn', 'bad', 'neutral') for b in bands), f'{sid}: 滑块分段 tone 只能是 ok、warn、bad、neutral')
+        check(all(isinstance(b.get('tick', True), bool) for b in bands), f'{sid}: 滑块分段 tick 只能是 true 或 false')
         check(bool(attr('data-min') + attr('data-max') + attr('data-k')), f'{sid}: 滑块场景没有随取值变化的元素')
     elif m == 'ripple':
         ids = set(attr('data-id'))
@@ -781,8 +785,8 @@ def validate(guide):
         check(isinstance(c.get('mentions', []), list) and all(isinstance(v, str) and v for v in c.get('mentions', [])), f'{cid}: 术语匹配词必须为文字数组')
         found = next((s for p in pages if p['id'] == c.get('page') for s in screens(p) if s['id'] == c.get('screen')), None)
         if found:
-            # 场景没有固定形状，用作概念屏时由 summary 条目提供术语预览。
-            check(found['component']['type'] in CONCEPT_COMPONENTS or (found['component']['type'] == 'scene' and bool(found['component'].get('summary'))), f'{cid}: 当前概念预览不支持目标组件')
+            # 场景与场景组件没有固定形状，用作概念屏时由 summary 条目提供术语预览（契约「场景组件」：作规范屏时另给 summary）。
+            check(found['component']['type'] in CONCEPT_COMPONENTS or (found['component']['type'] in SUMMARY_COMPONENTS and bool(found['component'].get('summary'))), f'{cid}: 当前概念预览不支持目标组件')
     concept_targets = [(c.get('page'), c.get('screen')) for c in concepts.values()]
     mentions = {}
     references = guide.get('references', {})

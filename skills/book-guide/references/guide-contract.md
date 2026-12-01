@@ -62,7 +62,7 @@ Screen 为 `{id, role, nav, title, objective, description, component, evidence, 
 - 一个词只在 `concepts` 或 `references` 里登记一次，两边都登记报「术语匹配存在歧义」；两条引用用同一个标签同样报错，新登记前先查已有的。
 - 能力引用不能指向 `role: "definition"` 的规范屏。给旧屏加反链时最容易犯：要链到概念屏，不登记引用，直接写 `[[术语id|文字]]`。
 
-概念预览：显示目标屏组件的抽象 summary 或 reference-table；其他组件显示关系缩略图或首状态；定义取正文首条事实。**规范屏只能用预览支持的组件**：reference-table、containment、condition-matrix，或带 `summary` 的 scene（`summary: [{label,text}]` 不在屏上显示，预览取前两条）。process-map、layers 等不支持，选组件时就要考虑。
+概念预览：显示目标屏组件的抽象 summary 或 reference-table；其他组件显示关系缩略图或首状态；定义取正文首条事实。**规范屏只能用预览支持的组件**：reference-table、containment、condition-matrix，或带 `summary` 的 scene 与场景组件（lane-timeline、placement-board、attachment-map、object-graph、message-sequence）（`summary: [{label,text}]` 不在屏上显示，预览取前两条）。process-map、layers 等不支持，选组件时就要考虑。
 
 ## 依据
 
@@ -124,14 +124,14 @@ Screen 为 `{id, role, nav, title, objective, description, component, evidence, 
 
 - `machine`：`step`、`select`、`inspect`、`dial`、`ripple`、`bet` 六选一（机制来历见 [design.md](design.md)，参照 `assets/interaction-patterns.html`）。
 - `argues`：一句话写明这屏让读者感受到的机制，只用于生成和审查，不显示。
-- `svg`：内联 SVG，坐标用 viewBox，只允许基本图形和文字元素。颜色只能用样式类（`sc-box`、`sc-core`、`sc-ext`、`sc-ok`、`sc-warn`、`sc-bad`、`sc-muted`、`sc-line`、`sc-flow`、`sc-text`、`sc-sub`、`sc-tag`、`sc-dot`、`sc-hot`、`sc-hot-line`、`sc-zone`），不写 `fill`、`stroke`。箭头用 `marker-end="url(#sc-arrow)"`，强调用 `url(#sc-arrow-hot)`，双向关系可再加 `marker-start`。`sc-ext` 是虚线的扩展点样式，读起来像淡出，不当强调用；要突出一个框用 `sc-ok`、`sc-warn` 或 `sc-hot`。
+- `svg`：内联 SVG，坐标用 viewBox，只允许基本图形和文字元素。颜色只能用样式类（`sc-box`、`sc-core`、`sc-ext`、`sc-ok`、`sc-warn`、`sc-bad`、`sc-muted`、`sc-line`、`sc-flow`、`sc-text`、`sc-sub`、`sc-tag`、`sc-dot`、`sc-hot`、`sc-hot-line`、`sc-zone`），不写 `fill`、`stroke`。数据图用 `sc-bar`（中性条）、`sc-bar-bad`（越线的条）、`sc-bar-hot`（正在讲的一根）、`sc-axis`（坐标轴）、`sc-grid`（网格线）。颜色只按 [design.md](design.md)「配色语义」取：强调只给此刻要看的一处，警示只给失效与越线。箭头用 `marker-end="url(#sc-arrow)"`，强调用 `url(#sc-arrow-hot)`，双向关系可再加 `marker-start`。`sc-ext` 是虚线的扩展点样式，读起来像淡出，不当强调用；要突出一个框用 `sc-ok`、`sc-warn` 或 `sc-hot`。
   SVG 会把文字里的连续空格折成一个：画代码缩进不能靠空格，每行单独一个 `<text>`，用 `x` 坐标表示缩进。等宽字（`sc-mono`）一个字符约 0.6 倍字号宽，14px 约 8.4px、12px 约 7.2px，用来算缩进和指示线的位置；指示线与文字至少留 4px，`check_pages.js` 量不到 SVG 里的压线，要看截图。
 - `note`：可选，场景下方一行说明，用来标注「示意」。
 - 元素靠 data 属性跟随状态：
   - `step`：`steps: [{label,text,ask?}]`。`data-s="i"` 的元素从第 i 步起出现，`data-only="i j"` 只在列出的步骤出现；步号从 0 数，按 1 数会报「步进元素指向不存在的步骤」；「到某步为止」用 `data-only` 列出出现的各步。有 `ask` 的步骤先只显示问题，点「揭晓」后才出现这一步的元素和说明。
   - `select`：`states: [{key,label,text}]`。`data-k` 等于当前 key 的元素才显示（可写多个键，空格分开）；不带 `data-k` 的是不变的骨架。
   - `inspect`：`details: {id: {title,text}}`。点 `data-x` 元素显示对应说明。
-  - `dial`：`dial: {label,min,max,step,value,unit}` 与 `bands: [{upto,key?,tone?,mark?,text}]`。`tone` 取 `ok`、`warn`、`bad`、`neutral`，给滑轨分段着色；刻度默认标 `upto`，门槛按「少于 N」表述时用 `mark` 标 N。`data-min`/`data-max` 控制元素在哪个取值范围出现；`text` 里可写 `{v}`、`{v*N}`、`{v/N}`。
+  - `dial`：`dial: {label,min,max,step,value,unit}` 与 `bands: [{upto,key?,tone?,mark?,text}]`。`tone` 取 `ok`、`warn`、`bad`、`neutral`，给滑轨分段着色；刻度默认标 `upto`，门槛按「少于 N」表述时用 `mark` 标 N。取值逐个都要换说法时（每个值一段），给不需要刻度的分段写 `tick: false`，只留几个整数刻度，免得刻度挤成一排。`data-min`/`data-max` 控制元素在哪个取值范围出现；`text` 里可写 `{v}`、`{v*N}`、`{v/N}`。
   - `ripple`：`notes: {id: text}`。点 `data-id` 节点后，沿 `data-from`/`data-to` 的边逐层点亮下游。
   - `bet`：`question`、`options`、`truth`（正确选项下标）、`reveal`。选一次即锁定并揭晓，`data-k="reveal"` 的元素揭晓后才出现。整份原稿最多一个，揭晓的数字必须有出处。
 - 运行时统一提供：元素淡入，`sc-hot-line` 沿方向画出，`sc-flow` 虚线流动；步进有进度条（可跳回已看过的步骤）和方向键；滑块有分段滑轨、刻度和加减按钮；先猜后看可以重新作答；减少动态效果时直接切换。

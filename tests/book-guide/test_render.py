@@ -128,6 +128,26 @@ class ContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             render.validate(self.guide)
 
+    def dial_scene(self):
+        return {'type': 'scene', 'machine': 'dial', 'argues': '参数越多，越该用悬挂缩进。',
+                'svg': '<svg viewBox="0 0 100 40"><rect class="sc-bar" x="0" y="0" width="10" height="10" data-k="few"/>'
+                       '<rect class="sc-bar-hot" x="20" y="0" width="10" height="10" data-k="many"/></svg>',
+                'dial': {'label': '参数个数', 'min': 1, 'max': 10, 'value': 3},
+                'bands': [{'upto': 3, 'text': '对齐开括号', 'key': 'few', 'tick': False}, {'upto': 10, 'text': '悬挂缩进', 'key': 'many'}],
+                'summary': [{'label': '悬挂缩进', 'text': '第一行括号后不放参数'}]}
+
+    def test_canonical_screen_may_be_a_scene_with_summary(self):
+        screen(self.guide, 'hanging')['component'] = self.dial_scene()
+        render.validate(self.guide)
+        del screen(self.guide, 'hanging')['component']['summary']
+        self.rejects('概念预览')
+
+    def test_dial_tick_must_be_boolean(self):
+        scene = self.dial_scene()
+        scene['bands'][0]['tick'] = 'no'
+        screen(self.guide, 'hanging')['component'] = scene
+        self.rejects('tick')
+
     def test_cards_dictionary_is_replaceable(self):
         cards = json.loads((SKILL / 'templates/cards.json').read_text(encoding='utf-8'))
         cards['card_types'] = [t for t in cards['card_types'] if t['id'] != 'concept']

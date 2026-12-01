@@ -374,7 +374,7 @@
     } else if(m==='dial'){
       const d=c.dial,span=d.max-d.min,pos=v=>(v-d.min)/span*100;
       let from=d.min;const segs=c.bands.map(b=>{const s={from,to:Math.min(b.upto,d.max),tone:b.tone||'neutral'};from=b.upto;return s;}).filter(s=>s.to>=s.from);
-      const ticks=c.bands.slice(0,-1).filter(b=>b.upto>d.min&&b.upto<d.max).map(b=>{const m=b.mark??b.upto;return `<span style="left:${pos(m)}%">${m}</span>`;}).join('');
+      const ticks=c.bands.slice(0,-1).filter(b=>b.tick!==false&&b.upto>d.min&&b.upto<d.max).map(b=>{const m=b.mark??b.upto;return `<span style="left:${pos(m)}%">${m}</span>`;}).join('');
       side.innerHTML=`<div class="sc-dial"><span class="sc-dial-label">${esc(d.label)}</span><output></output><div class="sc-range"><div class="sc-track">${segs.map(s=>`<i class="tone-${s.tone}" style="left:${pos(s.from)}%;width:${pos(s.to)-pos(s.from)}%"></i>`).join('')}</div><input type="range" min="${d.min}" max="${d.max}" step="${d.step||1}" aria-label="${esc(d.label)}"><div class="sc-ticks"><span style="left:0">${d.min}</span>${ticks}<span style="left:100%">${d.max}</span></div></div><div class="sc-nudge"><button data-d="-1" aria-label="减小">−</button><button data-d="1" aria-label="增大">＋</button></div></div><div class="sc-caption" aria-live="polite"></div>`;
       const input=side.querySelector('input');
       function update(){

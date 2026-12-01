@@ -7,7 +7,7 @@ check() 返回数据错误（中文），compile() 返回 type 为 scene 的组�
 from html import escape
 
 FIGURES = {'lane-timeline', 'placement-board', 'attachment-map', 'object-graph', 'message-sequence'}
-TONES = {'ok': 'sc-ok', 'wait': 'sc-warn', 'bad': 'sc-bad', 'act': 'sc-core', 'idle': 'sc-muted'}
+TONES = {'ok': 'sc-ok', 'wait': 'sc-ext', 'bad': 'sc-bad', 'act': 'sc-core', 'idle': 'sc-muted'}
 TEXT_TONE = {'ok': 'sc-t-ok', 'wait': 'sc-t-wait', 'bad': 'sc-t-bad', 'act': 'sc-t-act', 'idle': 'sc-t-idle'}
 RELATIONS = {'select': ('选中', 'sc-rel-select'), 'owner': ('属主', 'sc-rel-owner'), 'ref': ('引用', 'sc-rel-ref'),
              'bind': ('绑定', 'sc-rel-bind'), 'create': ('创建', 'sc-rel-create')}
