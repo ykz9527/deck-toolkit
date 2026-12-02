@@ -602,6 +602,37 @@
     const saved=stored(key);pick(saved!==null&&c.notes.some(n=>n.id===saved)?saved:(c.initial||null));
   }
 
+  function codeCompare(el,c){
+    // 代码对照：同一件事的几种写法排成左右两栏；选一个部分，两栏里对应的行一起亮，其余行变淡（design.md「代码对照」）
+    const key=`${data.page.id}:${el.dataset.id}:cc`,ids=c.listings.map(l=>l.id),tabs=c.listings.length>2,st=stored(key)||{};
+    let part=st.part!==undefined?st.part:(c.initial||null);
+    let pick=[st.a,st.b].every(x=>ids.includes(x))&&st.a!==st.b?[st.a,st.b]:(c.pair||[ids[0],ids[1]]).slice();
+    el.innerHTML=`<div class="cc">${c.caption?`<div class="mf-caption"><code>${esc(c.caption)}</code></div>`:''}<div class="cc-parts" role="group" aria-label="对照的部分">${c.parts.map(x=>`<button type="button" class="cc-part" data-part="${esc(x.id)}" aria-pressed="false">${esc(x.label)}</button>`).join('')}</div><p class="cc-text" aria-live="polite"></p><div class="cc-panes">${[0,1].map(i=>`<div class="cc-pane" data-pane="${i}">${tabs?`<div class="cc-tabs" role="radiogroup" aria-label="第 ${i+1} 栏">${c.listings.map(l=>`<button type="button" role="radio" class="cc-tab" data-listing="${esc(l.id)}" aria-checked="false">${esc(l.label)}<small>${l.lines.length} 行</small></button>`).join('')}</div>`:'<div class="cc-head"></div>'}<div class="cc-lines"></div></div>`).join('')}</div></div>`;
+    const panes=[...el.querySelectorAll('.cc-pane')],note=el.querySelector('.cc-text');
+    function draw(){
+      const p=c.parts.find(x=>x.id===part)||null;
+      el.querySelectorAll('.cc-part').forEach(b=>{const on=!!p&&b.dataset.part===p.id;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+      note.innerHTML=p?`<b>${esc(p.label)}</b>${rich(p.text)}`:esc(c.hint||'');
+      panes.forEach((pane,i)=>{
+        const L=c.listings.find(l=>l.id===pick[i]),box=pane.querySelector('.cc-lines');
+        if(tabs)pane.querySelectorAll('.cc-tab').forEach(t=>{const on=t.dataset.listing===L.id;t.classList.toggle('on',on);t.setAttribute('aria-checked',String(on));});
+        else pane.querySelector('.cc-head').innerHTML=`${esc(L.label)}<small>${L.lines.length} 行</small>`;
+        const has=!!p&&L.lines.some(l=>l.part===p.id);
+        box.classList.toggle('focus',has);
+        box.innerHTML=L.lines.map((l,j)=>`<div class="cc-line${l.part?' has-part':''}${has&&l.part===p.id?' on':''}"${l.part?` data-part="${esc(l.part)}"`:''}><span class="mf-no">${j+1}</span><code>${esc(l.text)}</code></div>`).join('')+(p&&!has?`<div class="cc-none">这种写法里没有单独对应「${esc(p.label)}」的行</div>`:'');
+        const first=box.querySelector('.cc-line.on');box.scrollTop=first?Math.max(0,first.offsetTop-box.clientHeight/3):0;
+      });
+      stored(key,{part,a:pick[0],b:pick[1]});
+    }
+    el.addEventListener('click',e=>{
+      const b=e.target.closest('.cc-part,.cc-tab,.cc-line.has-part');if(!b)return;
+      if(b.classList.contains('cc-tab')){const i=+b.closest('.cc-pane').dataset.pane,id=b.dataset.listing;if(pick[1-i]===id)pick[1-i]=pick[i];pick[i]=id;}
+      else part=part===b.dataset.part?null:b.dataset.part;
+      draw();
+    });
+    draw();
+  }
+
   function renderComponent(el,c){
     if(!c.example){components[c.type](el,c);return;}
     el.classList.add('has-optional-example');
@@ -614,7 +645,7 @@
     if(stored(`${data.page.id}:${el.dataset.id}:example-open`)){initialize();details.open=true;}
   }
 
-  const components = {'process-map':processMap,'reference-table':referenceTable,'layers':layers,'page-map':pageMap,'mind-map':mindMap,'lease-handoff':leaseHandoff,'architecture-map':architectureMap,'containment':relationScene,'condition-matrix':relationScene,'scene':scene,'terminal':terminal,'feature-map':featureMap,'manifest':manifest};
+  const components = {'process-map':processMap,'reference-table':referenceTable,'layers':layers,'page-map':pageMap,'mind-map':mindMap,'lease-handoff':leaseHandoff,'architecture-map':architectureMap,'containment':relationScene,'condition-matrix':relationScene,'scene':scene,'terminal':terminal,'feature-map':featureMap,'manifest':manifest,'code-compare':codeCompare};
   contentScreens.forEach(screen => renderComponent(document.querySelector(`[data-id="${screen.id}"]`), screen.component));
 
   const readingRoot = document.querySelector('.reading-layout');

@@ -130,6 +130,11 @@ function measure(sid) {
       const label = `${pg.id}#${sid}`;
       const first = await check(label, sid);
       texts.push(`===== ${label}\n${first.text}`);
+      if (!noWalk && c.type === 'code-compare') {
+        const parts = page.locator(`[id="${sid}"] .cc-part`);
+        for (let i = 0; i < await parts.count(); i++) { if (await press(parts.nth(i), `${label}-部分${i}`)) await check(`${label}-部分${i}`, sid); }
+        continue;
+      }
       if (noWalk || !['scene', 'terminal'].includes(c.type)) continue;
       const root = page.locator(`[id="${sid}"] ${c.type === 'scene' ? '.sc' : '.tm'}`).first();
       const m = c.machine;

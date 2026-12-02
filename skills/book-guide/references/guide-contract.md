@@ -98,6 +98,7 @@ Screen 为 `{id, role, nav, title, objective, description, component, evidence, 
 | 场景 / scene | machine、argues、svg，以及机制字段 | 为这一屏单独画场景，六种机制之一驱动 |
 | 命令终端 / terminal | machine、argues、svg，runs 或 tokens、details | 终端与场景图联动：执行回放、命令拆解 |
 | 注释清单 / manifest | lines、notes、sections?、caption? | 左边清单原文，右边贴着行的旁注 |
+| 代码对照 / code-compare | parts、listings、pair?、initial?、caption?、hint? | 同一件事的几种写法左右对照，选一个部分两栏一起亮 |
 | 对象关系图 / object-graph | objects、relations，steps / notes / 关系 note | 对象卡片带字段，关系有名字，步进、涟漪、检视 |
 | 分组摆放板 / placement-board | states、groups、steps、loop?、codes?、names?、notes?、budget? | 成员放在分组里，每步一份完整摆放，可带调和回路条 |
 | 泳道时间线 / lane-timeline | domain、lanes、segments、steps、links?、unit?、ticks? | 几条泳道共用时间轴，游标步进 |
@@ -117,6 +118,7 @@ Screen 为 `{id, role, nav, title, objective, description, component, evidence, 
 - **lease-handoff**：`instances` 必须两个，当前持有者唯一；`grantLabel` 是资格名称，缺省为「执行资格」；`workLabel`、`workStates`（持有、未持有两种说法）、`workStatus` 描述持有资格后做什么，缺省为「独占工作」「正在执行 / 未执行」「执行工作」。用这些字段改成文档自己的用词。
 - **feature-map**：`features: [{id, label, detail, target}]` 四到十项，前一半在上排、后一半在下排；`responsibilities: [{id, label, by, detail, features}]`，`by` 写执行者，`features` 列出它挂在哪几项特性下；每项特性包一到四项职责，同一职责出现几次就各处一起亮。条目里不用 `capabilities` 键（保留给架构部件旁的关联能力）。自带引导，讲稿目标为 `subject`、`feature:<id>`、`responsibility:<id>`。
 - **manifest**：`lines: [{text, section?}]` 是清单原文，缩进写在 `text` 里，省略的行写 `...`；`sections: [{id, label}]` 可选，按顺序取四种色带；`notes: [{id, label, text, from, to}]` 一到十条，`from`、`to` 是行号（从 0 数，含两端），按 `from` 升序且互不重叠；同一旁注只标相连的几行，标在不相连的两行会把中间的旁注包进去，校验报重叠；`caption` 以等宽小字写在清单上方（可以是取得它的命令，也可以是「示意，删减」这类说明；manifest 没有 `note`）；`initial` 指定默认选中的旁注。清单删减到大致一屏（约 20 行）。清单原文是原始证据，不做术语替换，旁注与说明仍按规范术语写。自带引导，不配讲稿。
+- **code-compare**：`parts: [{id, label, text}]` 一到八个，是几种写法共有的部分；`listings: [{id, label, lines: [{text, part?}]}]` 两到四种写法，每种一到四十行，缩进写在 `text` 里，`part` 指向它属于的部分，不属于任何部分的行不写；每个部分至少在两种写法里出现；`pair` 是默认放在左右两栏的两种写法（默认前两种）；`initial` 是默认选中的部分；`caption` 以等宽小字写在上方；`hint` 是没选部分时按钮下面那一行字。写法原文不做术语替换，`label` 和部分的说明照常检查。自带引导，不配讲稿。
 - **page-map** 见上文。
 
 ### scene

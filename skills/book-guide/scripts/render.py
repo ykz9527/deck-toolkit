@@ -21,7 +21,7 @@ SOURCE_ROOT = Path.cwd()
 ID = re.compile(r"^[a-z][a-z0-9-]*$")
 TERM = re.compile(r"\[\[([a-z][a-z0-9-]*)(?:\|([^\]]+))?\]\]")
 BOOK_WORDS = re.compile(r'(?<!证)书(?:中|里|写作|的作者|附带|上说)|本书|这本书')
-COMPONENTS = {'process-map', 'reference-table', 'page-map', 'mind-map', 'architecture-map', 'lease-handoff', 'containment', 'condition-matrix', 'scene', 'terminal', 'layers', 'feature-map', 'manifest'} | figures.FIGURES
+COMPONENTS = {'process-map', 'reference-table', 'page-map', 'mind-map', 'architecture-map', 'lease-handoff', 'containment', 'condition-matrix', 'scene', 'terminal', 'layers', 'feature-map', 'manifest', 'code-compare'} | figures.FIGURES
 # 术语规范屏可用的组件（术语预览能画出它们的摘要）
 CONCEPT_COMPONENTS = {'reference-table', 'containment', 'condition-matrix'}
 SUMMARY_COMPONENTS = {'scene', 'lane-timeline', 'placement-board', 'attachment-map', 'object-graph', 'message-sequence'}
@@ -80,6 +80,9 @@ def validate_terminology(guide, check):
             for key, child in value.items():
                 # 清单原文和终端里的命令与输出是原始证据，保留原文（如清单里的字段名），不查术语
                 if value.get('type') == 'manifest' and key == 'lines':
+                    continue
+                if value.get('type') == 'code-compare' and key == 'listings':
+                    walk(child, f'{path}.{key}', keys - {'text'})
                     continue
                 if value.get('type') == 'terminal' and key == 'runs':
                     walk(child, f'{path}.{key}', keys - {'text'})
@@ -328,6 +331,23 @@ def validate_manifest(sid, c, check):
     check(c.get('initial') is None or c['initial'] in {n.get('id') for n in notes}, f'{sid}: 默认旁注不存在')
 
 
+def validate_code_compare(sid, c, check):
+    """代码对照：同一件事的两到四种写法，按部分对应（design.md「代码对照」）。"""
+    parts, listings = c.get('parts', []), c.get('listings', [])
+    check(1 <= len(parts) <= 8 and len({x.get('id') for x in parts}) == len(parts) and all(ID.fullmatch(x.get('id') or '') and x.get('label') and x.get('text') for x in parts), f'{sid}: 代码对照需要一到八个部分，各有 id、label、text')
+    check(2 <= len(listings) <= 4 and len({x.get('id') for x in listings}) == len(listings) and all(ID.fullmatch(x.get('id') or '') and x.get('label') for x in listings), f'{sid}: 代码对照需要两到四种写法，各有 id 与 label')
+    ids = {x.get('id') for x in parts}
+    for l in listings:
+        lines = l.get('lines', [])
+        check(1 <= len(lines) <= 40 and all(isinstance(x, dict) and isinstance(x.get('text'), str) for x in lines), f'{sid}: 写法 {l.get("id")} 需要一到四十行')
+        check(all(x.get('part') in ids for x in lines if isinstance(x, dict) and 'part' in x), f'{sid}: 写法 {l.get("id")} 的行指向不存在的部分')
+    used = [{x.get('part') for x in l.get('lines', []) if isinstance(x, dict)} for l in listings]
+    check(all(sum(pid in u for u in used) >= 2 for pid in ids), f'{sid}: 每个部分至少要在两种写法里出现，才谈得上对照')
+    pair = c.get('pair')
+    check(pair is None or (isinstance(pair, list) and len(pair) == 2 and pair[0] != pair[1] and set(pair) <= {x.get('id') for x in listings}), f'{sid}: pair 须是两种不同写法的 id')
+    check(c.get('initial') is None or c['initial'] in ids, f'{sid}: 默认部分不存在')
+
+
 def validate_catalog(sid, c, check):
     """能力目录：特性地图（references/design.md「能力目录」）。"""
     kind = c['type']
@@ -433,7 +453,7 @@ def validate_lecture(screen, check):
     sid, c = screen['id'], screen['component']
     lecture = screen.get('lecture')
     # Lectures are optional: only screens with much to follow in order carry one (DESIGN.md「讲稿」).
-    applicable = c.get('type') not in ('page-map','mind-map','scene','terminal','manifest') and screen.get('role') != 'navigation'
+    applicable = c.get('type') not in ('page-map','mind-map','scene','terminal','manifest','code-compare') and screen.get('role') != 'navigation'
     check(not lecture or applicable, f'{sid}: 该屏自带引导，不配讲稿')
     if not lecture: return
     steps = lecture.get('steps', [])
@@ -764,6 +784,8 @@ def validate(guide):
                     validate_catalog(sid, component, check)
                 elif kind == 'manifest':
                     validate_manifest(sid, component, check)
+                elif kind == 'code-compare':
+                    validate_code_compare(sid, component, check)
                 elif kind == 'scene':
                     validate_scene(sid, component, check)
                     if component.get('machine') == 'bet': bets.append(sid)

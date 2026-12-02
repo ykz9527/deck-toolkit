@@ -142,6 +142,20 @@ class ContractTests(unittest.TestCase):
         del screen(self.guide, 'hanging')['component']['summary']
         self.rejects('概念预览')
 
+    def code_compare(self):
+        return {'type': 'code-compare', 'initial': 'args',
+                'parts': [{'id': 'call', 'label': '函数名', 'text': '两种写法的函数名一样。'},
+                          {'id': 'args', 'label': '参数', 'text': '参数的排法不同。'}],
+                'listings': [{'id': 'aligned', 'label': '对齐开括号', 'lines': [{'text': 'foo = long_function_name(var_one,', 'part': 'call'}, {'text': '                         var_two)', 'part': 'args'}]},
+                             {'id': 'hanging', 'label': '悬挂缩进', 'lines': [{'text': 'foo = long_function_name(', 'part': 'call'}, {'text': '    var_one, var_two)', 'part': 'args'}]}]}
+
+    def test_code_compare_parts_must_appear_twice(self):
+        screen(self.guide, 'indent')['component'] = self.code_compare()
+        render.validate(self.guide)
+        for line in screen(self.guide, 'indent')['component']['listings'][1]['lines']:
+            line.pop('part')
+        self.rejects('至少要在两种写法里出现')
+
     def test_link_markup_in_label_is_rejected(self):
         screen(self.guide, 'indent')['component']['rows'][0]['label'] = '[[hanging|悬挂缩进]]'
         self.rejects('标签与标题不解析')
