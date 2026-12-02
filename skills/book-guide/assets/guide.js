@@ -587,7 +587,8 @@
     const fmt=t=>esc(t).replace(/^(\s*(?:-\s+)?)([A-Za-z][\w.\/-]*):/,(m,a,k)=>`${a}<span class="mf-key">${k}</span>:`);
     el.innerHTML=`<div class="manifest">${c.sections?.length?`<div class="mf-legend">${c.sections.map(x=>`<span><i class="mf-tone-${tone[x.id]}"></i>${esc(x.label)}</span>`).join('')}</div>`:''}${c.caption?`<div class="mf-caption"><code>${esc(c.caption)}</code></div>`:''}<div class="mf-body"><div class="mf-lines">${c.lines.map((l,i)=>`<div class="mf-line" data-line="${i}"><span class="mf-band ${l.section?`mf-tone-${tone[l.section]}`:''}"></span><span class="mf-no">${i+1}</span><code>${fmt(l.text)}</code></div>`).join('')}</div><div class="mf-notes">${c.notes.map(n=>`<button class="mf-note" data-note="${esc(n.id)}" aria-pressed="false"><b>${esc(n.label)}</b><span>${rich(n.text)}</span></button>`).join('')}</div></div></div>`;
     const lines=[...el.querySelectorAll('.mf-line')],notes=[...el.querySelectorAll('.mf-note')],box=el.querySelector('.mf-lines'),side=el.querySelector('.mf-notes');
-    const place=()=>{let last=-1e9;const base=side.getBoundingClientRect().top;notes.forEach((b,k)=>{const top=Math.max(lines[c.notes[k].from].getBoundingClientRect().top-base-4,last+6);b.style.top=`${top}px`;last=top+b.offsetHeight;});side.style.minHeight=`${Math.max(last,0)}px`;};
+    // 旁注比它覆盖的几行高时，不把下一条旁注往下推（那样会越推越偏、对不上行），而是在清单里下一段的前面空出同样的高度，旁注始终和它的第一行齐平
+    const place=()=>{lines.forEach(l=>l.style.marginBottom='');let last=-1e9;const base=side.getBoundingClientRect().top;notes.forEach((b,k)=>{const from=c.notes[k].from;let top=lines[from].getBoundingClientRect().top-base-4;if(top<last+6&&from>0){lines[from-1].style.marginBottom=`${last+6-top}px`;top=last+6;}top=Math.max(top,last+6);b.style.top=`${top}px`;last=top+b.offsetHeight;});side.style.minHeight=`${Math.max(last,0)}px`;};
     function pick(id){
       const n=c.notes.find(x=>x.id===id);
       box.classList.toggle('focus',!!n);
