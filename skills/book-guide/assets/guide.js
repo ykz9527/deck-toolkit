@@ -652,6 +652,11 @@
   const linkObserver = new MutationObserver(() => linkTerms());
   function linkTerms() {
     linkObserver.disconnect();
+    // 组件里由 rich() 生成的链接也遵守「规范屏不链接它自己」
+    readingRoot.querySelectorAll('.screen a.term').forEach(a => {
+      const r = references[a.dataset.reference];
+      if (r && r.page === data.page.id && r.screen === a.closest('.screen').id) a.replaceWith(document.createTextNode(a.textContent));
+    });
     const walker = document.createTreeWalker(readingRoot, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         if (!node.textContent.trim() || node.parentElement.closest('a,button,summary,label,select,textarea,input,code,pre,svg,.tm-term,.tm-cmd,.tm-card>strong,.fm-detail b,.screen-breadcrumbs,.business-coverage,.mind-relations,.mind-node,output')) return NodeFilter.FILTER_REJECT;
