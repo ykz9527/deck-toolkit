@@ -174,13 +174,9 @@
     function layout(p,depth){p.x=depth*depthGap+20;if(p.children.length){p.children.forEach(child=>layout(child,depth+1));p.y=(p.children[0].y+p.children.at(-1).y)/2;}else{p.y=row++*rowGap+22;}}
     layout(byId.get('index'),0);
     const mapWidth=Math.max(...nodes.map(p=>p.x))+width+20, mapHeight=Math.max(...nodes.map(p=>p.y))+height+22;
-    el.innerHTML=`<div class="page-map-tools"><div class="page-map-key"><button data-map-fit>适合窗口</button><span class="map-key-line">主线前后页</span><span class="map-key-out">链出</span><span class="map-key-in">链入</span><output class="map-focus-note"></output></div><div><button data-map-zoom="out" aria-label="缩小纵览">−</button><output></output><button data-map-zoom="in" aria-label="放大纵览">＋</button></div></div><div class="page-map-viewport"><div class="page-map-space"><div class="page-map-canvas" style="width:${mapWidth}px;height:${mapHeight}px"><svg viewBox="0 0 ${mapWidth} ${mapHeight}" aria-hidden="true">${nodes.filter(p=>byId.has(p.parent)).map(p=>{const parent=byId.get(p.parent),x1=parent.x+width,y1=parent.y+height/2,x2=p.x,y2=p.y+height/2,m=(x1+x2)/2;return `<path d="M${x1} ${y1} C${m} ${y1},${m} ${y2},${x2} ${y2}"/>`;}).join('')}</svg><svg class="page-map-links" viewBox="0 0 ${mapWidth} ${mapHeight}" aria-hidden="true"><defs>${['line','out','in'].map(k=>`<marker id="map-arrow-${k}" class="map-arrow-${k}" viewBox="0 0 10 10" markerWidth="9" markerHeight="9" refX="9" refY="5" orient="auto"><path d="M1 1 9 5 1 9z"/></marker>`).join('')}</defs><g></g></svg>${nodes.map(p=>`<a class="page-map-node ${p.id==='index'?'map-root':''}" data-page-link data-map-page="${esc(p.id)}" href="${href({page:p.id,screen:p.first})}" title="${esc(p.summary||p.title)}" style="left:${p.x}px;top:${p.y}px;width:${width}px;height:${height}px"><strong>${esc(p.title)}</strong>${p.summary&&p.summary!==p.title?`<small>${esc(p.summary)}</small>`:''}</a>`).join('')}</div></div></div>`;
-    let scale=1;
-    function zoom(value){scale=Math.max(.25,Math.min(1.4,value));el.querySelector('.page-map-canvas').style.transform=`scale(${scale})`;el.querySelector('.page-map-space').style.width=`${mapWidth*scale}px`;el.querySelector('.page-map-space').style.height=`${mapHeight*scale}px`;el.querySelector('.page-map-tools output:not(.map-focus-note)').textContent=`${Math.round(scale*100)}%`;}
-    function fit(whole=true){const viewport=el.querySelector('.page-map-viewport');zoom(Math.min(1,(room(viewport)[0]-8)/mapWidth,whole?(room(viewport)[1]-8)/mapHeight:1));} // 适合窗口放进整张图；首次进入只按宽度铺满，纵向在图内滚动
-    el.querySelector('[data-map-fit]').addEventListener('click',()=>fit());
-    el.querySelectorAll('[data-map-zoom]').forEach(b=>b.addEventListener('click',()=>zoom(scale+(b.dataset.mapZoom==='in'?.1:-.1))));
-    requestAnimationFrame(()=>{fit(false);const viewport=el.querySelector('.page-map-viewport'),root=byId.get('index');viewport.scrollTop=(root.y+height/2)*scale-viewport.clientHeight/2;});mapFocus(el,byId,width,height);dragPan(el.querySelector('.page-map-viewport')); // 初始让根页停在视口中间
+    el.innerHTML=`<div class="page-map-tools"><div class="page-map-key"><button data-map-fit>适合窗口</button><span class="map-key-line">主线前后页</span><span class="map-key-out">链出</span><span class="map-key-in">链入</span><output class="map-focus-note"></output></div><div><span class="map-fit-note"></span><button data-map-zoom="out" aria-label="缩小纵览">−</button><output></output><button data-map-zoom="in" aria-label="放大纵览">＋</button></div></div><div class="page-map-viewport"><div class="page-map-space"><div class="page-map-canvas" style="width:${mapWidth}px;height:${mapHeight}px"><svg viewBox="0 0 ${mapWidth} ${mapHeight}" aria-hidden="true">${nodes.filter(p=>byId.has(p.parent)).map(p=>{const parent=byId.get(p.parent),x1=parent.x+width,y1=parent.y+height/2,x2=p.x,y2=p.y+height/2,m=(x1+x2)/2;return `<path d="M${x1} ${y1} C${m} ${y1},${m} ${y2},${x2} ${y2}"/>`;}).join('')}</svg><svg class="page-map-links" viewBox="0 0 ${mapWidth} ${mapHeight}" aria-hidden="true"><defs>${['line','out','in'].map(k=>`<marker id="map-arrow-${k}" class="map-arrow-${k}" viewBox="0 0 10 10" markerWidth="9" markerHeight="9" refX="9" refY="5" orient="auto"><path d="M1 1 9 5 1 9z"/></marker>`).join('')}</defs><g></g></svg>${nodes.map(p=>`<a class="page-map-node ${p.id==='index'?'map-root':''}" data-page-link data-map-page="${esc(p.id)}" href="${href({page:p.id,screen:p.first})}" title="${esc(p.summary||p.title)}" style="left:${p.x}px;top:${p.y}px;width:${width}px;height:${height}px"><strong>${esc(p.title)}</strong>${p.summary&&p.summary!==p.title?`<small>${esc(p.summary)}</small>`:''}</a>`).join('')}</div></div></div>`;
+    const view=mapView(el,()=>[mapWidth,mapHeight],()=>nodes.map(p=>[p.x,p.y,width,height,p.id==='index'?'mini-root':'']));
+    requestAnimationFrame(()=>{view.fit(false);const root=byId.get('index');view.viewport.scrollTop=(root.y+height/2)*view.scale-view.viewport.clientHeight/2;});mapFocus(el,byId,width,height); // 初始让根页停在视口中间
   }
 
 
@@ -197,29 +193,28 @@
     for(let d=0;d<=Math.max(...terms.map(n=>n.depth));d++){if(d>0&&terms.filter(n=>n.depth<=d).length>28)break;shown=d;}
     let open=new Set(nodes.filter(n=>n.children.length&&n.depth<shown).map(n=>n.id));
     const links=(mind.links||[]).filter(l=>byId.has(l.from)&&byId.has(l.to));
-    el.innerHTML=`<div class="page-map-tools"><div class="page-map-key"><button data-map-fit>适合窗口</button><button data-mind-all="open">全部展开</button><button data-mind-all="close">全部收起</button><span class="map-key-tree">包含</span><span class="map-key-rel">有关联，悬停节点查看</span><output class="map-focus-note"></output></div><div><button data-map-zoom="out" aria-label="缩小导图">−</button><output></output><button data-map-zoom="in" aria-label="放大导图">＋</button></div></div><div class="page-map-viewport"><div class="page-map-space"><div class="page-map-canvas"></div></div></div><ul class="mind-relations" hidden></ul><div class="mind-measure" aria-hidden="true"></div>`;
+    el.innerHTML=`<div class="page-map-tools"><div class="page-map-key"><button data-map-fit>适合窗口</button><button data-mind-all="open">全部展开</button><button data-mind-all="close">全部收起</button><span class="map-key-tree">包含</span><span class="map-key-rel">有关联，悬停节点查看</span><output class="map-focus-note"></output></div><div><span class="map-fit-note"></span><button data-map-zoom="out" aria-label="缩小导图">−</button><output></output><button data-map-zoom="in" aria-label="放大导图">＋</button></div></div><div class="page-map-viewport"><div class="page-map-space"><div class="page-map-canvas"></div></div></div><ul class="mind-relations" hidden></ul><div class="mind-measure" aria-hidden="true"></div>`;
     const viewport=el.querySelector('.page-map-viewport'),space=el.querySelector('.page-map-space'),canvas=el.querySelector('.page-map-canvas'),note=el.querySelector('.map-focus-note'),panel=el.querySelector('.mind-relations'),measurer=el.querySelector('.mind-measure');
     const sentenceBody=n=>`${n.tag?`<em>${esc(n.tag)}</em>`:''}${esc(n.label)}`;
     function measure(){ // 句子节点按实际排版量高度，字体加载完再量一次
       const list=nodes.filter(sentence);measurer.innerHTML=list.map(n=>`<span class="page-map-node mind-node mind-sentence" style="width:${textW}px">${sentenceBody(n)}</span>`).join('');
       [...measurer.children].forEach((x,i)=>{list[i].h=Math.ceil(x.getBoundingClientRect().height)+2;});measurer.innerHTML='';
     }
-    let scale=1,mapWidth=0,mapHeight=0,shownIds=new Set(),relCount=new Map(); // relCount：当前可见节点各有几条关系线，有的在角上标一个小点
+    let mapWidth=0,mapHeight=0,shownList=[],shownIds=new Set(),relCount=new Map(); // relCount：当前可见节点各有几条关系线，有的在角上标一个小点
+    const view=mapView(el,()=>[mapWidth,mapHeight],()=>shownList.map(n=>[n.x,n.y,W(n),H(n),n===root?'mini-root':sentence(n)?'mini-text':'']));
     const visible=id=>{let n=byId.get(id);while(n&&!shownIds.has(n.id))n=byId.get(n.parent);return n;}; // 收起时，关系线落到最近的可见上级
     const curve=(a,b)=>{const ay=a.y+H(a)/2,by=b.y+H(b)/2;let x1,x2,c1,c2;if(Math.abs(a.x-b.x)<1){x1=a.x+W(a);x2=b.x+W(b);const bend=40+Math.min(160,Math.abs(ay-by)/5);c1=x1+bend;c2=x2+bend;}else{const fwd=b.x>a.x;x1=fwd?a.x+W(a):a.x;x2=fwd?b.x:b.x+W(b);c1=c2=(x1+x2)/2;}return `M${x1} ${ay} C${c1} ${ay},${c2} ${by},${x2} ${by}`;};
     const node=n=>{const style=`left:${n.x}px;top:${n.y}px;width:${W(n)}px;height:${H(n)}px`;if(sentence(n))return `<span class="page-map-node mind-node mind-sentence" data-mind="${esc(n.id)}" style="${style}">${sentenceBody(n)}</span>`;const r=n.concept&&data.references[n.concept],cls=`page-map-node mind-node ${n===root?'map-root':''} ${r?'':'mind-topic'} ${relCount.get(n.id)?'mind-has-rel':''}`;return r?`<a class="${cls}" data-page-link data-mind="${esc(n.id)}" href="${href(r)}" style="${style}"><strong>${esc(n.label)}</strong></a>`:`<span class="${cls}" data-mind="${esc(n.id)}" tabindex="0" style="${style}"><strong>${esc(n.label)}</strong></span>`;};
     const toggle=n=>{const on=open.has(n.id);return `<button class="mind-toggle" data-mind-toggle="${esc(n.id)}" aria-expanded="${on}" aria-label="${on?'收起':'展开'}「${esc(n.label)}」" style="left:${n.x+W(n)-4}px;top:${n.y+H(n)/2}px">${on?'−':`+${hidden(n)}`}</button>`;};
-    function zoom(value){scale=Math.max(.25,Math.min(1.4,value));canvas.style.transform=`scale(${scale})`;space.style.width=`${mapWidth*scale}px`;space.style.height=`${mapHeight*scale}px`;el.querySelector('.page-map-tools output:not(.map-focus-note)').textContent=`${Math.round(scale*100)}%`;}
-    function fit(whole=true){zoom(Math.min(1,(room(viewport)[0]-8)/mapWidth,whole?(room(viewport)[1]-8)/mapHeight:1));}
     function render(){
       let cursor=20;const list=[];
       (function lay(n,d){list.push(n);n.x=d*depthGap+20;const kids=open.has(n.id)?n.children:[];if(kids.length){kids.forEach(c=>lay(c,d+1));const mid=(kids[0].y+H(kids[0])/2+kids.at(-1).y+H(kids.at(-1))/2)/2;n.y=mid-H(n)/2;}else{n.y=cursor;cursor+=H(n)+gap;}})(root,0);
-      shownIds=new Set(list.map(n=>n.id));
+      shownList=list;shownIds=new Set(list.map(n=>n.id));
       mapWidth=Math.max(...list.map(n=>n.x+W(n)))+48;mapHeight=Math.max(...list.map(n=>n.y+H(n)))+20;
       const drawn=new Set();relCount=new Map();const lines=links.map(l=>{const a=visible(l.from),b=visible(l.to),key=`${a.id}>${b.id}`;if(a===b||drawn.has(key))return '';drawn.add(key);[a.id,b.id].forEach(id=>relCount.set(id,(relCount.get(id)||0)+1));const folded=a.id!==l.from||b.id!==l.to;return `<g class="map-link-out mind-link ${folded?'mind-link-folded':''}" data-a="${esc(a.id)}" data-b="${esc(b.id)}"><path d="${curve(a,b)}" marker-end="url(#mind-arrow)"/></g>`;}).join('');
       canvas.style.width=`${mapWidth}px`;canvas.style.height=`${mapHeight}px`;
       canvas.innerHTML=`<svg viewBox="0 0 ${mapWidth} ${mapHeight}" aria-hidden="true">${list.filter(n=>n!==root).map(n=>{const p=byId.get(n.parent),x1=p.x+W(p),y1=p.y+H(p)/2,x2=n.x,y2=n.y+H(n)/2,m=(x1+x2)/2;return `<path d="M${x1} ${y1} C${m} ${y1},${m} ${y2},${x2} ${y2}"/>`;}).join('')}</svg><svg class="page-map-links mind-links" viewBox="0 0 ${mapWidth} ${mapHeight}" aria-hidden="true"><defs><marker id="mind-arrow" class="map-arrow-out" viewBox="0 0 10 10" markerWidth="9" markerHeight="9" refX="9" refY="5" orient="auto"><path d="M1 1 9 5 1 9z"/></marker></defs>${lines}</svg>${list.map(node).join('')}${list.filter(n=>n.children.length).map(toggle).join('')}`;
-      zoom(scale);
+      view.zoom(view.scale);
       canvas.querySelectorAll('.mind-node').forEach(x=>{x.addEventListener('mouseenter',()=>show(x.dataset.mind));x.addEventListener('mouseleave',clear);x.addEventListener('focus',()=>show(x.dataset.mind));x.addEventListener('blur',clear);});
       canvas.querySelectorAll('[data-mind-toggle]').forEach(b=>b.addEventListener('click',()=>flip(b.dataset.mindToggle)));
     }
@@ -227,16 +222,59 @@
     function flip(id){keepPlace(id,()=>{open.has(id)?open.delete(id):open.add(id);});canvas.querySelector(`[data-mind-toggle="${CSS.escape(id)}"]`)?.focus();}
     function show(id){const n=byId.get(id);if(!n)return;const rel=new Set(),mine=links.filter(l=>{const a=visible(l.from),b=visible(l.to);return a!==b&&(a.id===id||b.id===id);});canvas.querySelectorAll('.mind-link').forEach(g=>{const on=g.dataset.a===id||g.dataset.b===id;g.classList.toggle('mind-link-on',on);if(on)rel.add(g.dataset.a===id?g.dataset.b:g.dataset.a);});canvas.classList.add('map-focusing');canvas.querySelectorAll('.mind-node').forEach(x=>{x.classList.toggle('map-focus',x.dataset.mind===id);x.classList.toggle('map-related',rel.has(x.dataset.mind)||x.dataset.mind===n.parent||n.children.some(c=>c.id===x.dataset.mind));});note.textContent=`${sentence(n)?byId.get(n.parent).label:n.label}：关联 ${mine.length} 条`;panel.innerHTML=mine.map(l=>`<li><b>${esc(byId.get(l.from).label)}</b> → <b>${esc(byId.get(l.to).label)}</b><span>${esc(l.label)}</span></li>`).join('');panel.hidden=!mine.length;} // 关系说明列在角落的面板里，不画在图上，免得压住节点；收起的节点把里面术语的关系也列出来
     function clear(){canvas.classList.remove('map-focusing');note.textContent='';panel.hidden=true;canvas.querySelectorAll('.mind-link-on,.map-focus,.map-related').forEach(x=>x.classList.remove('mind-link-on','map-focus','map-related'));}
-    el.querySelector('[data-map-fit]').addEventListener('click',()=>fit());
     el.querySelectorAll('[data-mind-all]').forEach(b=>b.addEventListener('click',()=>keepPlace(root.id,()=>{open=b.dataset.mindAll==='open'?new Set(nodes.filter(n=>n.children.length).map(n=>n.id)):new Set([root.id]);})));
-    el.querySelectorAll('[data-map-zoom]').forEach(b=>b.addEventListener('click',()=>zoom(scale+(b.dataset.mapZoom==='in'?.1:-.1))));
     canvas.addEventListener('mouseleave',clear);
-    dragPan(viewport);
     measure();render();
-    requestAnimationFrame(()=>{fit(false);viewport.scrollTop=(root.y+H(root)/2)*scale-viewport.clientHeight/2;}); // 初始让根节点停在视口中间
+    requestAnimationFrame(()=>{view.fit(false);viewport.scrollTop=(root.y+H(root)/2)*view.scale-viewport.clientHeight/2;}); // 初始让根节点停在视口中间
     document.fonts?.ready.then(()=>keepPlace(root.id,measure));
   }
 
+  const READABLE=.7; // 「适合窗口」最多缩到这里，再小字就看不清了；放不下的部分用缩略图找
+  function mapView(el,size,shapes){ // 讲解纵览和知识导图共用：缩放时视口中心不动、适合窗口、拖动平移、右下角缩略图
+    const viewport=el.querySelector('.page-map-viewport'),space=el.querySelector('.page-map-space'),canvas=el.querySelector('.page-map-canvas'),out=el.querySelector('.page-map-tools output:not(.map-focus-note)'),fitNote=el.querySelector('.map-fit-note');
+    const mini=miniMap(el,viewport,space,()=>{const [w,h]=size();return {w,h,scale:view.scale,shapes:shapes()};});
+    const view={scale:1,viewport,
+      zoom(value){view.scale=Math.max(.25,Math.min(1.4,value));const [w,h]=size();canvas.style.transform=`scale(${view.scale})`;space.style.width=`${w*view.scale}px`;space.style.height=`${h*view.scale}px`;out.textContent=`${Math.round(view.scale*100)}%`;fitNote.textContent='';mini.draw();},
+      fit(whole=true){ // 整张图放得下就放下；放不下时不缩到看不清，只按宽度铺满，并说明为什么没全放下
+        const [w,h]=size(),[rw,rh]=room(viewport),byWidth=(rw-8)/w,best=Math.min(1,byWidth,whole?(rh-8)/h:1),tight=best<READABLE;
+        view.zoom(tight?Math.min(1,Math.max(READABLE,byWidth)):best);
+        if(tight&&whole)fitNote.textContent=`整张图放不下，缩到 ${Math.round(view.scale*100)}% 为止；点右下角缩略图跳到别处`;
+      }};
+    el.querySelector('[data-map-fit]').addEventListener('click',()=>keepCenter(viewport,space,()=>view.fit()));
+    el.querySelectorAll('[data-map-zoom]').forEach(b=>b.addEventListener('click',()=>keepCenter(viewport,space,()=>view.zoom(view.scale+(b.dataset.mapZoom==='in'?.1:-.1)))));
+    dragPan(viewport);
+    return view;
+  }
+  function viewCenter(viewport){const v=viewport.getBoundingClientRect();return [v.left+viewport.clientLeft+viewport.clientWidth/2,v.top+viewport.clientTop+viewport.clientHeight/2];}
+  function keepCenter(viewport,space,change){ // 缩放前后，视口中心对着的那一点留在原处
+    const [cx,cy]=viewCenter(viewport),a=space.getBoundingClientRect(),fx=(cx-a.left)/a.width,fy=(cy-a.top)/a.height;
+    change();const b=space.getBoundingClientRect();viewport.scrollLeft+=b.left+fx*b.width-cx;viewport.scrollTop+=b.top+fy*b.height-cy;
+  }
+  function miniMap(el,viewport,space,get){ // 缩略图：整张图的轮廓加一个当前视口框；点或拖缩略图跳到那里；整张图都在视口里时不显示
+    const box=document.createElement('div');box.className='map-mini';box.setAttribute('aria-hidden','true');box.hidden=true;el.append(box);
+    let m=null,k=1,drag=false;
+    function draw(){
+      m=get();if(!m.w||!m.h)return;
+      k=Math.min(220/m.w,Math.max(120,Math.min(320,viewport.clientHeight*.5))/m.h);
+      box.style.width=`${Math.round(m.w*k)}px`;box.style.height=`${Math.round(m.h*k)}px`;
+      box.innerHTML=`<svg viewBox="0 0 ${m.w} ${m.h}" preserveAspectRatio="none">${m.shapes.map(([x,y,w,h,c])=>`<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}<rect class="map-mini-view"/></svg>`;
+      place();
+    }
+    function place(){
+      if(!m||!m.w)return;
+      const v=viewport.getBoundingClientRect(),s=space.getBoundingClientRect(),x=(v.left+viewport.clientLeft-s.left)/m.scale,y=(v.top+viewport.clientTop-s.top)/m.scale,w=viewport.clientWidth/m.scale,h=viewport.clientHeight/m.scale;
+      const all=x<=1&&y<=1&&x+w>=m.w-1&&y+h>=m.h-1;box.hidden=all;el.style.setProperty('--mini-h',`${box.offsetHeight}px`);
+      const r=box.querySelector('.map-mini-view'),x0=Math.max(0,x),y0=Math.max(0,y);
+      r.setAttribute('x',x0);r.setAttribute('y',y0);r.setAttribute('width',Math.max(0,Math.min(m.w,x+w)-x0));r.setAttribute('height',Math.max(0,Math.min(m.h,y+h)-y0));
+    }
+    function go(e){const r=box.querySelector('svg').getBoundingClientRect(),mx=(e.clientX-r.left)/k,my=(e.clientY-r.top)/k,s=space.getBoundingClientRect(),[cx,cy]=viewCenter(viewport);viewport.scrollLeft+=s.left+mx*m.scale-cx;viewport.scrollTop+=s.top+my*m.scale-cy;}
+    box.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag=true;box.setPointerCapture(e.pointerId);go(e);e.preventDefault();});
+    box.addEventListener('pointermove',e=>{if(drag)go(e);});
+    box.addEventListener('pointerup',()=>{drag=false;});box.addEventListener('pointercancel',()=>{drag=false;});
+    viewport.addEventListener('scroll',place,{passive:true});
+    new ResizeObserver(()=>{if(m)draw();}).observe(viewport);
+    return {draw,place};
+  }
   function room(viewport){const cs=getComputedStyle(viewport);return [viewport.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),viewport.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)];} // 视口里真正能放图的宽高（扣掉内边距）
   function dragPan(viewport){ // 两张图都铺满窗口、不显示滚动条：鼠标按住空白处拖动平移；节点、按钮照常点击，触屏用原生滚动
     let start=null;const end=()=>{start=null;viewport.classList.remove('map-panning');};
