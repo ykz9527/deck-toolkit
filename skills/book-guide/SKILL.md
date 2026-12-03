@@ -45,13 +45,13 @@ description: Use when someone wants to turn a book or a long technical document 
 | --- | --- | --- |
 | 开工前 | 整本书或长文档：预处理原文，拆环节，定上级页、知识关系、依赖、取舍和术语种子表（只做一章时跳过） | [references/book-plan.md](references/book-plan.md) |
 | | **确认点**：全书规划给用户看 | |
-| 0–2 | 读源定主线；拆知识点；标知识类型，写理解目标与检验问题 | [references/step-0-2-read-and-split.md](references/step-0-2-read-and-split.md) |
+| 0–2 | 读源定主线；拆知识点；标知识类型，写理解目标与检验问题；找难点 | [references/step-0-2-read-and-split.md](references/step-0-2-read-and-split.md) |
 | 3 | 定依据来源（`source` 默认；`platform` 另记类型缺口） | [references/step-3-evidence-source.md](references/step-3-evidence-source.md) |
 | 4 | 定上级页；排页与屏；承接、横向链接与知识导图 | [references/step-4-pages-and-screens.md](references/step-4-pages-and-screens.md) |
 | | **确认点**：知识点、依据来源、大纲一次给用户看 | |
-| 5 | 每屏写论点，按关系选组件 | [references/step-5-claims-and-components.md](references/step-5-claims-and-components.md) |
+| 5 | 每屏写论点，按关系选组件；难点屏多想一种讲法 | [references/step-5-claims-and-components.md](references/step-5-claims-and-components.md) |
 | 6 | 写原稿：正文、场景、依据 | [references/step-6-write-and-evidence.md](references/step-6-write-and-evidence.md) |
-| 7 | 生成、自动检查、截图验收、对照原文复读 | [references/step-7-build-and-check.md](references/step-7-build-and-check.md) |
+| 7 | 生成、自动检查、截图验收、对照原文复读、难点屏冷读 | [references/step-7-build-and-check.md](references/step-7-build-and-check.md) |
 | | **确认点**：给用户可打开的网页 | |
 | 8 | 复盘：组件、引导、依据 | [references/step-8-retrospective.md](references/step-8-retrospective.md) |
 

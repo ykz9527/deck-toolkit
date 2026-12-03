@@ -23,13 +23,13 @@
 | --- | --- | --- | --- |
 | 开工前 | 整本书时：预处理原文，拆环节，定上级页、知识关系、依赖、取舍、术语种子表 | [book-plan.md](book-plan.md) | 全书规划（单独一份，各环节引用其中一行） |
 | | **确认点**：全书规划给用户看；只做一章时没有这一步 | | |
-| 0–2 | 读源定主线；拆知识点；标知识类型，写理解目标和检验问题 | [step-0-2-read-and-split.md](step-0-2-read-and-split.md) | 主线表、知识点表、知识类型、理解目标、检验问题 |
+| 0–2 | 读源定主线；拆知识点；标知识类型，写理解目标和检验问题；找难点 | [step-0-2-read-and-split.md](step-0-2-read-and-split.md) | 主线表、知识点表、知识类型、理解目标、检验问题、难点表 |
 | 3 | 定依据来源：`source` 默认；`platform` 另记类型缺口 | [step-3-evidence-source.md](step-3-evidence-source.md) | 依据表（platform 模式另有类型缺口） |
 | 4 | 定上级页；排页与屏；承接、横向链接与知识导图 | [step-4-pages-and-screens.md](step-4-pages-and-screens.md) | 页与屏表、覆盖表 |
 | | **确认点**：一次给用户看知识点、依据来源（和类型缺口）、大纲。第 0–4 步连着做，中间不停 | | |
-| 5 | 每屏写论点，按关系选组件 | [step-5-claims-and-components.md](step-5-claims-and-components.md) | 选组件表 |
+| 5 | 每屏写论点，按关系选组件；难点屏多想一种讲法 | [step-5-claims-and-components.md](step-5-claims-and-components.md) | 选组件表、难点屏的讲法 |
 | 6 | 写原稿：正文、场景、依据 | [step-6-write-and-evidence.md](step-6-write-and-evidence.md) | 构建脚本与 `guide.json` |
-| 7 | 生成、自动检查、截图验收、对照原文复读 | [step-7-build-and-check.md](step-7-build-and-check.md) | 检查记录 |
+| 7 | 生成、自动检查、截图验收、对照原文复读、难点屏冷读 | [step-7-build-and-check.md](step-7-build-and-check.md) | 检查记录 |
 | | **确认点**：给用户可打开的网页 | | |
 | 8 | 复盘：组件、引导、依据三方面 | [step-8-retrospective.md](step-8-retrospective.md) | 环节记录的收获与差异 |
 
@@ -39,7 +39,7 @@
 
 下面两项没有定论，自动生成时先按现状处理，不自行改变：
 
-- 组件怎样做得更丰富。
+- 组件怎样做得更丰富。难点屏的讲法方向已写进第 5 步；其中「读者自己发操作」「读者给输入」两种是否收为新机制，要等用户看过草稿再定。
 - 动画场景（活状态实体、粒子流、多视图）。接入前不自造。
 
 ## 与 deck 家族其他 skill 的关系
