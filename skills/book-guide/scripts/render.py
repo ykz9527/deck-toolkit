@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # 类型字典与源码快照的位置由命令行指定（--cards、--source-root），不依赖仓库布局
 CARDS = ROOT / 'templates' / 'cards.json'
 SOURCE_ROOT = Path.cwd()
+GUIDE_DIR = Path.cwd()  # 原稿所在目录：模型脚本 models 的路径相对它
 ID = re.compile(r"^[a-z][a-z0-9-]*$")
 TERM = re.compile(r"\[\[([a-z][a-z0-9-]*)(?:\|([^\]]+))?\]\]")
 BOOK_WORDS = re.compile(r'(?<!证)书(?:中|里|写作|的作者|附带|上说)|本书|这本书')
@@ -25,7 +26,11 @@ COMPONENTS = {'process-map', 'reference-table', 'page-map', 'mind-map', 'archite
 # 术语规范屏可用的组件（术语预览能画出它们的摘要）
 CONCEPT_COMPONENTS = {'reference-table', 'containment', 'condition-matrix'}
 SUMMARY_COMPONENTS = {'scene', 'lane-timeline', 'placement-board', 'attachment-map', 'object-graph', 'message-sequence'}
-SCENE_MACHINES = {'step', 'select', 'inspect', 'dial', 'ripple', 'bet'}
+SCENE_MACHINES = {'step', 'select', 'inspect', 'dial', 'ripple', 'bet', 'operate', 'input'}
+# 「操作」「输入」两种机制的规则写在项目自带的模型脚本里：只算状态、画 SVG，不碰页面
+MODEL_MACHINES = {'operate', 'input'}
+MODEL_FORBIDDEN = re.compile(r'\b(document|localStorage|sessionStorage|fetch|XMLHttpRequest|eval|Function|import)\b|innerHTML')
+TRACE_TONES = ('head', 'ok', 'miss', 'bad')
 SCENE_TAGS = {'svg', 'g', 'rect', 'circle', 'ellipse', 'line', 'path', 'polyline', 'polygon', 'text', 'tspan', 'title'}
 SCENE_ATTRS = {'viewBox', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'd', 'points', 'class', 'transform', 'text-anchor', 'dominant-baseline', 'font-size', 'font-weight', 'stroke-dasharray', 'marker-end', 'marker-start', 'opacity', 'aria-label', 'role', 'data-s', 'data-only', 'data-k', 'data-x', 'data-min', 'data-max', 'data-id', 'data-from', 'data-to', 'data-p', 'data-until'}
 SCENE_CLASSES = {'sc-box', 'sc-core', 'sc-ext', 'sc-ok', 'sc-warn', 'sc-bad', 'sc-muted', 'sc-zone', 'sc-line', 'sc-flow', 'sc-text', 'sc-sub', 'sc-tag', 'sc-dot', 'sc-hot', 'sc-hot-line',
@@ -364,7 +369,7 @@ def validate_catalog(sid, c, check):
 
 def validate_scene(sid, c, check):
     m = c.get('machine')
-    check(m in SCENE_MACHINES, f'{sid}: 场景需要六种交互机制之一')
+    check(m in SCENE_MACHINES, f'{sid}: 场景需要八种交互机制之一')
     nodes = scene_svg(sid, c, check)
     if nodes is None: return
     attr = lambda k: [n.get(k) for n in nodes if n.get(k) is not None]
@@ -383,7 +388,16 @@ def validate_scene(sid, c, check):
         check(bool(details) and set(attr('data-x')) == set(details) and all(d.get('title') and d.get('text') for d in details.values()), f'{sid}: 检视元素与说明必须一一对应')
     elif m == 'dial':
         d, bands = c.get('dial', {}), c.get('bands', [])
-        check(all(isinstance(d.get(k), (int, float)) for k in ('min', 'max', 'value')) and d['min'] < d['max'] and d['min'] <= d['value'] <= d['max'] and bool(d.get('label')), f'{sid}: 滑块需要 label、min、max、value')
+        values = d.get('values')
+        if values is not None:
+            # 离散取值：滑块等距地走过这几个值（适合跨好几个数量级的参数），labels 是显示用的写法
+            ok = isinstance(values, list) and 2 <= len(values) <= 12 and all(isinstance(v, (int, float)) for v in values) and all(a < b for a, b in zip(values, values[1:]))
+            check(ok, f'{sid}: 滑块 values 需要二到十二个递增的数')
+            check(d.get('labels') is None or (isinstance(d['labels'], list) and len(d['labels']) == len(values or []) and all(isinstance(x, str) and x for x in d['labels'])), f'{sid}: 滑块 labels 要与 values 一一对应')
+            check(ok and d.get('value') in values and bool(d.get('label')), f'{sid}: 滑块需要 label，value 须是 values 之一')
+            if ok: d = {**d, 'min': values[0], 'max': values[-1]}
+        else:
+            check(all(isinstance(d.get(k), (int, float)) for k in ('min', 'max', 'value')) and d['min'] < d['max'] and d['min'] <= d['value'] <= d['max'] and bool(d.get('label')), f'{sid}: 滑块需要 label、min、max、value')
         check(len(bands) >= 1 and all(isinstance(b.get('upto'), (int, float)) and b.get('text') for b in bands) and [b['upto'] for b in bands] == sorted(b['upto'] for b in bands) and bands[-1]['upto'] >= d.get('max', 0), f'{sid}: 滑块分段需要递增的 upto 并覆盖最大值')
         check(all(isinstance(b.get('mark', 0), (int, float)) and d.get('min', 0) <= b.get('mark', d.get('min', 0)) <= d.get('max', 0) for b in bands), f'{sid}: 滑块刻度 mark 需在取值范围内')
         check(all(set(v.split()) <= {b.get('key') for b in bands} for v in attr('data-k')), f'{sid}: 滑块元素指向不存在的分段')
@@ -393,9 +407,60 @@ def validate_scene(sid, c, check):
     elif m == 'ripple':
         ids = set(attr('data-id'))
         check(len(ids) >= 2 and bool(attr('data-from')) and all(n.get('data-from') in ids and n.get('data-to') in ids for n in nodes if n.get('data-from')), f'{sid}: 涟漪的边必须连接已有节点')
+    elif m in MODEL_MACHINES:
+        validate_model_scene(sid, c, m, check)
     elif m == 'bet':
         options = c.get('options', [])
         check(bool(c.get('question')) and len(options) >= 2 and isinstance(c.get('truth'), int) and 0 <= c['truth'] < len(options) and bool(c.get('reveal')), f'{sid}: 先猜后看需要问题、选项、正确答案与揭晓说明')
+
+
+def validate_model_scene(sid, c, m, check):
+    """操作、输入：通用外壳（按钮、输入框、剧本、计数、过程记录）配项目自带的模型脚本（design.md「操作与输入」）。"""
+    check(ID.fullmatch(c.get('model') or '') is not None, f'{sid}: {m} 场景需要 model，指向原稿 models 里的模型脚本')
+    unique = lambda items, free=False: isinstance(items, list) and len({i.get('key') for i in items}) == len(items) and all((isinstance(i.get('key'), str) and i['key'] if free else ID.fullmatch(str(i.get('key') or ''))) and i.get('label') for i in items)
+    counters = c.get('counters', [])
+    check(counters == [] or (unique(counters) and len(counters) <= 4), f'{sid}: 计数 counters 最多四个，各有 key 与 label')
+    if m == 'operate':
+        actions, args, plays = c.get('actions', []), c.get('args'), c.get('plays', [])
+        check(1 <= len(actions) <= 6 and unique(actions), f'{sid}: 操作场景需要一到六个动作，各有 key 与 label')
+        takes = [a for a in actions if a.get('takes')]
+        if takes:
+            check(isinstance(args, dict) and bool(args.get('label')) and isinstance(args.get('options'), list) and 2 <= len(args['options']) <= 10 and all(isinstance(o, str) and o for o in args['options']), f'{sid}: 带参数的动作需要 args：label 与二到十个可选值')
+        keys = {a.get('key') for a in actions}
+        check(1 <= len(plays) <= 6 and all(p.get('label') and p.get('text') and p.get('steps') for p in plays), f'{sid}: 操作场景需要一到六个剧本，各有 label、text、steps')
+        for p in plays:
+            check(all(isinstance(st, list) and 1 <= len(st) <= 2 and st[0] in keys and isinstance(st[-1], str) for st in p.get('steps', [])), f'{sid}: 剧本「{p.get("label")}」的步骤要写成 [动作] 或 [动作, 参数]，动作须已声明')
+    else:
+        box, choice, presets = c.get('input', {}), c.get('choice'), c.get('presets', [])
+        check(bool(box.get('label')) and isinstance(box.get('value'), str) and bool(box['value']) and isinstance(box.get('max', 20), int), f'{sid}: 输入场景需要 input：label 与默认 value')
+        check(box.get('pattern') is None or (isinstance(box['pattern'], str) and _compiles(box['pattern'])), f'{sid}: input.pattern 是单个字符允许的范围，例如 [a-z]')
+        if choice is not None:
+            check(bool(choice.get('label')) and unique(choice.get('options', []), free=True) and 2 <= len(choice['options']) <= 6 and choice.get('value') in {o.get('key') for o in choice['options']}, f'{sid}: choice 需要 label、二到六个选项与默认 value')
+        check(2 <= len(presets) <= 8 and all(isinstance(x, str) and x for x in presets), f'{sid}: 输入场景需要二到八个预设 presets，读者先点预设再自己输入')
+
+
+def _compiles(pattern):
+    try:
+        re.compile(pattern); return True
+    except re.error:
+        return False
+
+
+def validate_models(guide, used, check):
+    """模型脚本：原稿顶层 models: {名字: 相对原稿目录的 .js 路径}。脚本只算状态、返回 SVG 字符串，不碰页面。"""
+    models = guide.get('models', {})
+    check(isinstance(models, dict), 'models 须是 {名字: 路径}')
+    for name, rel in (models or {}).items():
+        check(ID.fullmatch(name) is not None and isinstance(rel, str) and rel.endswith('.js'), f'模型 {name}: 名字须是小写 id，路径须是 .js')
+        path = GUIDE_DIR / str(rel)
+        if not path.is_file():
+            check(False, f'模型 {name}: 找不到 {rel}'); continue
+        text = path.read_text(encoding='utf-8')
+        check(f"BookGuideModels['{name}']" in text or f'BookGuideModels.{name.replace("-", "_")}' in text, f"模型 {name}: 脚本要登记为 BookGuideModels['{name}']")
+        bad = MODEL_FORBIDDEN.search(text)
+        check(not bad, f'模型 {name}: 模型只算状态、画 SVG，不能用 {bad.group(0) if bad else ""}')
+    for sid, name in used:
+        check(name in (models or {}), f'{sid}: 模型 {name} 没有在 models 里登记')
 
 
 def validate_mind_map(guide, by_page, check):
@@ -604,6 +669,7 @@ def validate(guide):
     concepts = guide.get("concepts", {})
     targets = set()
     bets = []
+    model_uses = []
     for page in pages:
         check(bool(ID.fullmatch(page["id"])), f"非法页面 id: {page['id']}")
         if page.get('kind') == 'home':
@@ -789,6 +855,7 @@ def validate(guide):
                 elif kind == 'scene':
                     validate_scene(sid, component, check)
                     if component.get('machine') == 'bet': bets.append(sid)
+                    if component.get('machine') in MODEL_MACHINES: model_uses.append((sid, component.get('model')))
                 elif kind == 'lease-handoff':
                     check(len(component.get('instances', [])) == 2 and bool(component.get('resource')), f'{sid}: 执行资格交接需要两个实例与共享资格')
         check(len(ids) == len(set(ids)), f"{page['id']}: 屏 id 重复")
@@ -907,6 +974,7 @@ def validate(guide):
                 check(cid in concepts or cid in references, f"未知概念引用: {cid}")
     walk(pages)
     check(len(bets) <= 1, f'先猜后看整份讲解最多一次：{bets}')
+    validate_models(guide, model_uses, check)
     if errors:
         raise ValueError("\n".join(errors))
     return guide
@@ -921,6 +989,10 @@ def render(guide, out):
     out.mkdir(parents=True, exist_ok=True)
     for asset in ("guide.css", "guide.js", "navigation.js", "lecture-adapters.js", "lecture.js"):
         shutil.copyfile(ROOT / "assets" / asset, out / asset)
+    if guide.get('models'):
+        (out / 'models').mkdir(exist_ok=True)
+        for name, rel in guide['models'].items():
+            shutil.copyfile(GUIDE_DIR / rel, out / 'models' / f'{name}.js')
     pages = {p['id']: p for p in guide['pages']}
     line, line_groups = mainline(guide)
     all_screens = {(p['id'], s['id']): s for p in guide['pages'] for s in screens(p)}
@@ -1072,7 +1144,8 @@ def render(guide, out):
                 chapters.append(f'''<section class="screen home-view" id="home" aria-labelledby="home-title"><div class="screen-content" tabindex="0" aria-label="首页入口"><div class="home-intro"><h1 id="home-title">{e(page['title'])}</h1><p>{e(page['home_intro'])}</p></div><nav class="home-entries component" data-component="page-entries" aria-label="首页讲解入口">{''.join(cards)}</nav></div></section>''')
         metadata = [{'id':p['id'], 'title':p['title'], 'summary':p.get('summary',p['title']), 'parent':p.get('parent'), 'first':first(p), 'links':page_links(p, guide.get('references', {})), 'screens':['home'] if p['kind']=='home' else [s['id'] for s in screens(p)], 'screenLabels':{'home':p['title']} if p['kind']=='home' else {s['id']:s['nav'] for s in screens(p)}} for p in pages.values()]
         schema = card_schema()
-        payload = json.dumps({'guide':guide['title'], 'page':page, 'pages':metadata, 'mainline':{'pages':line, 'groups':line_groups}, 'mapPage':guide.get('map_page'), 'mindMap':guide.get('mind_map') if pid == (guide.get('mind_map') or {}).get('page') else None, 'concepts':concepts, 'references':references, 'sources':guide['sources'], 'knowledge':guide['knowledge'], 'cardTypes':{t['id']:t for t in schema['card_types']}}, ensure_ascii=False).replace('<', '\\u003c')
+        page_models = sorted({s['component']['model'] for s in ss if s['component'].get('machine') in MODEL_MACHINES})
+        payload = json.dumps({'guide':guide['title'], 'page':page, 'pages':metadata, 'mainline':{'pages':line, 'groups':line_groups}, 'mapPage':guide.get('map_page'), 'mindMap':guide.get('mind_map') if pid == (guide.get('mind_map') or {}).get('page') else None, 'concepts':concepts, 'references':references, 'sources':guide['sources'], 'knowledge':guide['knowledge'], 'cardTypes':{t['id']:t for t in schema['card_types']}, 'sceneClasses':sorted(SCENE_CLASSES) if page_models else None}, ensure_ascii=False).replace('<', '\\u003c')
         rail = ''
         if line:
             spans = []
@@ -1088,7 +1161,7 @@ def render(guide, out):
         if mind_page:
             map_link = f'<a class="overview-map-entry" data-page-link href="{mind_page}.html#{first(pages[mind_page])}" '+('aria-current="page"' if pid==mind_page else '')+'>知识导图</a>' + map_link
         document = f'''<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{e(page['subtitle'])}"><title>{e(page['title'])} · {e(guide['name'])}</title><link rel="icon" href="data:,"><link rel="stylesheet" href="guide.css"><script src="navigation.js"></script><script defer src="lecture-adapters.js"></script><script defer src="lecture.js"></script><script defer src="guide.js"></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{e(page['subtitle'])}"><title>{e(page['title'])} · {e(guide['name'])}</title><link rel="icon" href="data:,"><link rel="stylesheet" href="guide.css"><script src="navigation.js"></script><script defer src="lecture-adapters.js"></script><script defer src="lecture.js"></script>{''.join(f'<script defer src="models/{m}.js"></script>' for m in page_models)}<script defer src="guide.js"></script></head>
 <body data-page="{pid}" class="{'has-screen-nav' if len(ss)>1 else ''}{' has-mainline' if line else ''}"><a class="skip-link" href="#main">跳到正文</a>
 <header class="topbar"><div class="topbar-row"><a class="brand" href="index.html#home" aria-label="{e(guide['name'])} 首页"><span class="brand-mark" aria-hidden="true"></span><span>{e(guide['name'])}</span></a><div class="page-history" role="group" aria-label="页面跳转历史"><button class="page-back" aria-label="后退一页" title="后退一页" disabled>←</button><button class="page-forward" aria-label="前进一页" title="前进一页" disabled>→</button></div><nav class="page-breadcrumbs" aria-label="页导航">{crumbs}</nav>{map_link}{'<button class="evidence-button">依据</button>' if not is_home and any(s.get('evidence') for s in ss) else ''}<button class="theme-toggle" type="button" title="暗色 / 暖纸" aria-label="切换暗色与暖纸主题" aria-pressed="false">☀</button></div>{rail}</header>
 <div class="reading-layout">{f'<nav class="screen-breadcrumbs" aria-label="屏导航">{nav}</nav>' if len(ss)>1 else ''}<main id="main" aria-label="{e(page['title'])}">{''.join(chapters)}</main></div>
@@ -1135,9 +1208,10 @@ def main():
     args = parser.parse_args()
     try:
         guide = json.loads(args.source.read_text(encoding='utf-8'))
-        global CARDS, SOURCE_ROOT
+        global CARDS, SOURCE_ROOT, GUIDE_DIR
         CARDS = args.cards or CARDS
         SOURCE_ROOT = args.source_root or args.source.resolve().parent
+        GUIDE_DIR = args.source.resolve().parent
         validate(guide)
         if args.outline:
             if args.out:

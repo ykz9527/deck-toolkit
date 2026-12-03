@@ -24,7 +24,7 @@ description: Use when someone wants to turn a book or a long technical document 
 3. 写原稿时查 [references/guide-contract.md](references/guide-contract.md)；选依据来源查 [references/evidence-sources.md](references/evidence-sources.md)。
 4. 改页面呈现、导航或样式前读 [references/design.md](references/design.md)。
 5. 给知识点标类型、选组件时查 [references/knowledge-types.md](references/knowledge-types.md)。
-6. 内容逻辑（一屏一个结论、断言加证据）复用 `references/content-logic.md`；六种交互机制的可操作参照是 `assets/interaction-patterns.html`。
+6. 内容逻辑（一屏一个结论、断言加证据）复用 `references/content-logic.md`；前六种交互机制的可操作参照是 `assets/interaction-patterns.html`；「操作」「输入」两种的模型样板是 `templates/scene-model.js`。
 
 ## 原则摘要
 

@@ -399,9 +399,9 @@
   function sceneDefs(){
   if(!document.getElementById('sc-defs'))document.body.insertAdjacentHTML('beforeend','<svg id="sc-defs" width="0" height="0" aria-hidden="true" style="position:absolute"><defs><marker id="sc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--faint)"/></marker><marker id="sc-arrow-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" style="fill:var(--warn)"/></marker></defs></svg>');
   }
-  /* A screen-drawn scene driven by one of six content-free machines (see DESIGN.md「交互的来历」). */
+  /* A screen-drawn scene driven by one of eight content-free machines (see DESIGN.md「交互的来历」). */
   function scene(el,c) {
-    // Six content-free machines share this runtime; the SVG is authored per screen (DESIGN.md「交互的来历」).
+    // Eight content-free machines share this runtime; the SVG is authored per screen, or drawn by a project model for operate and input (DESIGN.md「交互的来历」).
     const key=`${data.page.id}:${el.dataset.id}:scene`;
     sceneDefs();
     const m=c.machine;
@@ -470,22 +470,37 @@
         };
         n.addEventListener('click',pick);n.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}});});
     } else if(m==='dial'){
-      const d=c.dial,span=d.max-d.min,pos=v=>(v-d.min)/span*100;
-      let from=d.min;const segs=c.bands.map(b=>{const s={from,to:Math.min(b.upto,d.max),tone:b.tone||'neutral'};from=b.upto;return s;}).filter(s=>s.to>=s.from);
-      const ticks=c.bands.slice(0,-1).filter(b=>b.tick!==false&&b.upto>d.min&&b.upto<d.max).map(b=>{const m=b.mark??b.upto;return `<span style="left:${pos(m)}%">${m}</span>`;}).join('');
-      side.innerHTML=`<div class="sc-dial"><span class="sc-dial-label">${esc(d.label)}</span><output></output><div class="sc-range"><div class="sc-track">${segs.map(s=>`<i class="tone-${s.tone}" style="left:${pos(s.from)}%;width:${pos(s.to)-pos(s.from)}%"></i>`).join('')}</div><input type="range" min="${d.min}" max="${d.max}" step="${d.step||1}" aria-label="${esc(d.label)}"><div class="sc-ticks"><span style="left:0">${d.min}</span>${ticks}<span style="left:100%">${d.max}</span></div></div><div class="sc-nudge"><button data-d="-1" aria-label="减小">−</button><button data-d="1" aria-label="增大">＋</button></div></div><div class="sc-caption" aria-live="polite"></div>`;
-      const input=side.querySelector('input');
-      function update(){
-        const v=Number(input.value);side.querySelector('output').textContent=`${v}${d.unit||''}`;
-        input.style.setProperty('--p',`${pos(v)}%`);
-        all('[data-min],[data-max]').forEach(n=>show(n,(n.dataset.min===undefined||v>=Number(n.dataset.min))&&(n.dataset.max===undefined||v<=Number(n.dataset.max))));
-        const band=c.bands.find(b=>v<=b.upto)||c.bands[c.bands.length-1];
-        all('[data-k]').forEach(n=>show(n,n.dataset.k.split(' ').includes(band.key)));
-        root.dataset.tone=band.tone||'neutral';
-        caption(side.querySelector('.sc-caption'),`<p>${fill(band.text,v)}</p>`);stored(key,v);
+      // Discrete values (dial.values) step evenly through a few numbers that may span orders of magnitude; the range input walks their indexes.
+      const vals=c.dial.values,d=vals?{...c.dial,min:vals[0],max:vals[vals.length-1]}:c.dial,span=d.max-d.min;
+      const band=v=>c.bands.find(b=>v<=b.upto)||c.bands[c.bands.length-1];
+      const name=v=>vals&&d.labels?d.labels[vals.indexOf(v)]:`${v}${d.unit||''}`;
+      let pos,segs,ticks;
+      if(vals){
+        const n=vals.length-1;pos=i=>i/n*100;
+        segs=vals.map((v,i)=>({from:Math.max(0,i-.5),to:Math.min(n,i+.5),tone:band(v).tone||'neutral'}));
+        ticks=vals.map((v,i)=>i===0||i===n||band(v).tick!==false?`<span style="left:${pos(i)}%">${esc(d.labels?d.labels[i]:v)}</span>`:'').join('');
+      } else {
+        pos=v=>(v-d.min)/span*100;
+        let from=d.min;segs=c.bands.map(b=>{const s={from,to:Math.min(b.upto,d.max),tone:b.tone||'neutral'};from=b.upto;return s;}).filter(s=>s.to>=s.from);
+        ticks=`<span style="left:0">${d.min}</span>`+c.bands.slice(0,-1).filter(b=>b.tick!==false&&b.upto>d.min&&b.upto<d.max).map(b=>{const m=b.mark??b.upto;return `<span style="left:${pos(m)}%">${m}</span>`;}).join('')+`<span style="left:100%">${d.max}</span>`;
       }
-      side.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{input.value=Math.min(d.max,Math.max(d.min,Number(input.value)+Number(b.dataset.d)*(d.step||1)));update();}));
-      const saved=Number(stored(key));input.value=saved>=d.min&&saved<=d.max&&stored(key)!==null?saved:d.value;input.addEventListener('input',update);update();
+      side.innerHTML=`<div class="sc-dial${vals?' sc-dial-steps':''}"><span class="sc-dial-label">${esc(d.label)}</span><output></output><div class="sc-range"><div class="sc-track">${segs.map(s=>`<i class="tone-${s.tone}" style="left:${pos(s.from)}%;width:${pos(s.to)-pos(s.from)}%"></i>`).join('')}</div><input type="range" min="${vals?0:d.min}" max="${vals?vals.length-1:d.max}" step="${vals?1:d.step||1}" aria-label="${esc(d.label)}"><div class="sc-ticks">${ticks}</div></div><div class="sc-nudge"><button data-d="-1" aria-label="减小">−</button><button data-d="1" aria-label="增大">＋</button></div></div><div class="sc-caption" aria-live="polite"></div>`;
+      const input=side.querySelector('input'),value=()=>vals?vals[Number(input.value)]:Number(input.value);
+      function update(){
+        const v=value();side.querySelector('output').textContent=name(v);input.setAttribute('aria-valuetext',name(v));
+        input.style.setProperty('--p',`${pos(Number(input.value))}%`);
+        all('[data-min],[data-max]').forEach(n=>show(n,(n.dataset.min===undefined||v>=Number(n.dataset.min))&&(n.dataset.max===undefined||v<=Number(n.dataset.max))));
+        const b=band(v);
+        all('[data-k]').forEach(n=>show(n,n.dataset.k.split(' ').includes(b.key)));
+        root.dataset.tone=b.tone||'neutral';
+        caption(side.querySelector('.sc-caption'),`<p>${fill(b.text,v)}</p>`);stored(key,v);
+      }
+      const lo=Number(input.min),hi=Number(input.max),stepBy=Number(input.step);
+      side.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{input.value=Math.min(hi,Math.max(lo,Number(input.value)+Number(b.dataset.d)*stepBy));update();}));
+      const saved=stored(key),at=v=>vals?vals.indexOf(v):v;
+      input.value=saved!==null&&saved!==undefined&&(vals?vals.includes(Number(saved)):Number(saved)>=d.min&&Number(saved)<=d.max)?at(Number(saved)):at(d.value);input.addEventListener('input',update);update();
+    } else if(m==='operate'||m==='input'){
+      modelScene(c,side,stage,caption,calm);
     } else if(m==='bet'){
       side.innerHTML=`<div class="sc-question"><b>先猜一猜</b><p>${rich(c.question)}</p></div><div class="sc-options">${c.options.map((o,i)=>`<button data-i="${i}">${esc(o)}</button>`).join('')}</div><div class="sc-reveal" hidden><div class="sc-verdict"></div><p>${rich(c.reveal)}</p><button class="sc-retry">重新作答</button></div>`;
       const reveal=side.querySelector('.sc-reveal');
@@ -501,6 +516,84 @@
       all('[data-k]').forEach(n=>n.classList.toggle('sc-off',n.dataset.k==='reveal'));
       const saved=stored(key);if(Number.isInteger(saved)&&saved>=0&&saved<c.options.length)lock(saved);
     }
+  }
+
+  /* Operate and input: a content-free shell around a project model (design.md「操作与输入」).
+     The model only computes: init(options) → state; act(state, action, arg) → {lines, later?}; view(state) → {svg, counters};
+     pick?(state, id) → {title, text, table?}. The shell owns every control, the trace, counters and the palette guard. */
+  function modelScene(c,side,stage,caption,calm){
+    const model=(window.BookGuideModels||{})[c.model];
+    if(!model){side.innerHTML='<p class="sc-hint">模型脚本没有加载。</p>';console.error(`模型 ${c.model} 没有登记`);return;}
+    const svg=stage.querySelector('svg'),layer=document.createElementNS('http://www.w3.org/2000/svg','g');svg.append(layer);
+    const palette=new Set(data.sceneClasses||[]),tags=new Set(['g','rect','circle','ellipse','line','path','polyline','polygon','text','tspan','title']);
+    const operate=c.machine==='operate',counters=c.counters||[];
+    let state,busy=false,picked=null,action=operate?(c.actions.find(a=>a.takes)||{}).key:null,choice=c.choice?c.choice.value:null;
+    const row=(items,attr,cls='')=>`<div class="sc-row${cls}">${items.map(([k,l])=>`<button type="button" data-${attr}="${esc(k)}">${esc(l)}</button>`).join('')}</div>`;
+    const group=(label,body)=>`<div class="sc-group"><span class="sc-group-label">${esc(label)}</span>${body}</div>`;
+    let html='';
+    if(operate){
+      const takes=c.actions.filter(a=>a.takes),plain=c.actions.filter(a=>!a.takes);
+      if(takes.length)html+=group('动作',row(takes.map(a=>[a.key,a.label]),'act',' sc-seg'))+group(c.args.label,row(c.args.options.map(o=>[o,o]),'arg',' sc-mono-row'));
+      html+=group(takes.length?'其他':'动作',row([...plain.map(a=>[a.key,a.label]),['__reset','重来']],'cmd'));
+    } else {
+      const box=c.input;
+      html+=group(box.label,`<input class="sc-input" type="text" value="${esc(box.value)}" maxlength="${box.max||20}" autocomplete="off" spellcheck="false" aria-label="${esc(box.label)}">`);
+      if(c.choice)html+=group(c.choice.label,row(c.choice.options.map(o=>[o.key,o.label]),'choice',' sc-seg'));
+      html+=group('换几个试试',row(c.presets.map(p=>[p,p]),'preset',' sc-mono-row'));
+    }
+    if(counters.length)html+=`<div class="sc-counters">${counters.map(x=>`<div>${esc(x.label)}<b data-counter="${esc(x.key)}">0</b></div>`).join('')}</div>`;
+    const traceBox='<ol class="sc-trace" aria-live="polite"></ol>';
+    html+=`<div class="sc-play-note" hidden></div>${operate?'':traceBox}`;
+    side.innerHTML=html;
+    // Operate puts its plays above the drawing and its trace below it; node details always go below the drawing. Both columns then stay about one screen tall.
+    if(operate)stage.insertAdjacentHTML('afterbegin',`<div class="sc-plays"><span class="sc-group-label">看一段剧本</span>${row(c.plays.map((p,i)=>[i,p.label]),'play')}</div>`);
+    svg.insertAdjacentHTML('afterend',`${operate?traceBox:''}<div class="sc-detail" hidden></div>`);
+    const box=svg.viewBox.baseVal,width=box.width;
+    const $s=q=>side.querySelector(q)||stage.querySelector(q),$$=q=>[...side.querySelectorAll(q),...stage.querySelectorAll(`.sc-plays ${q}`)];
+    const press=(attr,v)=>$$(`[data-${attr}]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===String(v))));
+    const guard=()=>{for(const n of layer.querySelectorAll('*')){const bad=!tags.has(n.tagName)?n.tagName:[...n.classList].find(x=>!palette.has(x));if(bad){console.error(`模型 ${c.model} 画了场景不允许的 ${bad}`);return;}}};
+    function trace(lines,append){const ol=$s('.sc-trace');if(!append)ol.innerHTML='';ol.insertAdjacentHTML('beforeend',(lines||[]).map(([t,x])=>`<li class="t-${esc(t)}">${rich(x)}</li>`).join(''));if(!calm){ol.classList.remove('sc-enter');ol.getBoundingClientRect();ol.classList.add('sc-enter');}}
+    function detail(){
+      const box=$s('.sc-detail'),info=picked&&model.pick?model.pick(state,picked):null;
+      layer.querySelectorAll('[data-x]').forEach(n=>n.classList.toggle('sc-picked',n.dataset.x===picked));
+      box.hidden=!info;if(!info)return;
+      const t=info.table,mark=new Set((t&&t.mark||[]).map(([r,k])=>`${r}:${k}`));
+      box.innerHTML=`<strong>${esc(info.title)}</strong><div class="sc-detail-body">${t?`<table><tr>${t.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${t.rows.map((r,i)=>`<tr>${r.map((x,j)=>`<${j?'td':'th'}${mark.has(`${i}:${j}`)?' class="on"':''}>${esc(x)}</${j?'td':'th'}>`).join('')}</tr>`).join('')}</table>`:''}<p>${rich(info.text)}</p></div>`;
+    }
+    function paint(){
+      const v=model.view(state);layer.innerHTML=v.svg;guard();if(v.height)svg.setAttribute('viewBox',`0 0 ${width} ${v.height}`);
+      layer.querySelectorAll('[data-x]').forEach(n=>{n.classList.add('sc-pick');n.setAttribute('tabindex','0');n.setAttribute('role','button');});
+      counters.forEach(x=>{const b=$s(`[data-counter="${CSS.escape(x.key)}"]`);b.textContent=(v.counters||{})[x.key]??0;});
+      if(picked&&!layer.querySelector(`[data-x="${CSS.escape(picked)}"]`))picked=null;
+      detail();
+      $$('button').forEach(b=>{b.disabled=busy&&!b.dataset.choice;});
+    }
+    function run(key,arg,quick){
+      const r=model.act(state,key,arg)||{};
+      if(quick){if(r.later)r.later(state);return r;}
+      trace(r.lines);paint();
+      if(r.later){busy=true;paint();setTimeout(()=>{const more=r.later(state);busy=false;trace(more,true);paint();},calm?0:1400);}
+      return r;
+    }
+    const fresh=()=>{state=model.init(c.options||{});picked=null;};
+    if(operate){
+      $$('[data-act]').forEach(b=>b.addEventListener('click',()=>{action=b.dataset.act;press('act',action);}));
+      $$('[data-arg]').forEach(b=>b.addEventListener('click',()=>{if(busy)return;$s('.sc-play-note').hidden=true;run(action,b.dataset.arg);}));
+      $$('[data-cmd]').forEach(b=>b.addEventListener('click',()=>{if(busy)return;$s('.sc-play-note').hidden=true;if(b.dataset.cmd==='__reset'){fresh();trace([]);paint();}else run(b.dataset.cmd);}));
+      $$('[data-play]').forEach(b=>b.addEventListener('click',()=>{if(busy)return;const p=c.plays[Number(b.dataset.play)];fresh();
+        p.steps.slice(0,-1).forEach(([k,a])=>run(k,a,true));const [k,a]=p.steps[p.steps.length-1];
+        const note=$s('.sc-play-note');note.hidden=false;caption(note,`<b>${esc(p.label)}</b>${rich(p.text)}`);press('play',b.dataset.play);run(k,a);}));
+      press('act',action);fresh();trace([]);paint();
+    } else {
+      const input=$s('.sc-input'),allow=c.input.pattern?new RegExp(`^${c.input.pattern}$`):null;
+      const compute=()=>{const text=[...input.value].filter(ch=>!allow||allow.test(ch)).join('');if(text!==input.value)input.value=text;fresh();run('input',{text,choice});};
+      input.addEventListener('input',compute);
+      $$('[data-choice]').forEach(b=>b.addEventListener('click',()=>{choice=b.dataset.choice;press('choice',choice);compute();}));
+      $$('[data-preset]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.preset;compute();}));
+      press('choice',choice);compute();
+    }
+    const choose=e=>{const n=e.target.closest('[data-x]');if(!n||!layer.contains(n))return;if(e.type==='keydown'){if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();}picked=n.dataset.x;detail();};
+    stage.addEventListener('click',choose);stage.addEventListener('keydown',choose);
   }
 
   /* Command terminal: a terminal linked to an authored scene, on the step or inspect machine (DESIGN.md「命令终端」). */

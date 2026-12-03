@@ -39,9 +39,9 @@
 
 下面两项没有定论，自动生成时先按现状处理，不自行改变：
 
-- 组件怎样做得更丰富。难点屏的讲法方向已写进第 5 步；其中「读者自己发操作」「读者给输入」两种是否收为新机制，要等用户看过草稿再定。
+- 组件怎样做得更丰富。难点屏的讲法方向已写进第 5 步，「操作」「输入」已收为机制；再往哪里扩（例如同一串操作同时喂给两种结构并排计数），用到时再出草稿给用户选。
 - 动画场景（活状态实体、粒子流、多视图）。接入前不自造。
 
 ## 与 deck 家族其他 skill 的关系
 
-book-guide 是 deck 家族里的多页 deck：不是单屏 deck，也不是逐段搬运。内容逻辑（一屏一个结论、断言加证据、每屏元素的预算）复用 `references/content-logic.md`；交互机制的参照实现是 `assets/interaction-patterns.html` 里的六台交互机器，原稿里的 `scene` 用同样的六种机制，但数据写进 JSON，不靠复制 HTML。
+book-guide 是 deck 家族里的多页 deck：不是单屏 deck，也不是逐段搬运。内容逻辑（一屏一个结论、断言加证据、每屏元素的预算）复用 `references/content-logic.md`；原稿里的 `scene` 有八种机制：前六种的参照实现是 `assets/interaction-patterns.html` 里的六台交互机器，「操作」「输入」两种的规则写在模型脚本里（样板 `templates/scene-model.js`）；数据都写进 JSON，不靠复制 HTML。

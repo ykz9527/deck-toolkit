@@ -6,7 +6,7 @@
  *
  * 每屏量五样：内容是否高出或宽出一屏、图里可见文字是否互相压住、文字是否越出画布、HTML 元素是否越出外框、HTML 文字是否被截断。
  * 量不出的问题仍有（颜色、字被同色块盖住、排得难读），截图要逐张看。
- * 场景（scene）和命令终端（terminal）逐个状态操作后再量一遍：步进走到最后一步（含提问与揭晓），
+ * 场景（scene）和命令终端（terminal）逐个状态操作后再量一遍：步进走到最后一步（含提问与揭晓），操作逐段跑剧本，输入逐个点预设与选项，
  * 切换走每个状态，滑块走每个分段，检视、涟漪点每个元素，先猜后看选一次，命令拆解点每一段。
  * --book 时再在导出的文字里搜章节说法（第 N 章、本章、本节、下一节、下一章、小节、本书、第 N 部分）和露出参考书的说法（书中、书里、书写作时、书的作者）。
  * 截图和全部屏的文字导出（text.txt）写到 --shots 目录，默认 /tmp/book-guide-check。
@@ -147,6 +147,25 @@ function measure(sid) {
       } else if (m === 'select') {
         const tabs = root.getByRole('radio');
         for (let i = 0; i < await tabs.count(); i++) { if (await press(tabs.nth(i), `${label}-状态${i}`)) await check(`${label}-状态${i}`, sid); }
+      } else if (m === 'dial' && c.dial.values) {
+        for (let i = 0; i < c.dial.values.length; i++) {
+          await root.locator('input[type=range]').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input')); }, i);
+          await check(`${label}-取值${c.dial.values[i]}`, sid);
+        }
+      } else if (m === 'operate') {
+        // 每段剧本跑完量一遍（有延迟的动作等它落定），再点一个可点的元素看说明
+        const plays = root.locator('[data-play]');
+        for (let i = 0; i < await plays.count(); i++) {
+          if (await press(plays.nth(i), `${label}-剧本${i}`)) { await page.waitForTimeout(1700); await check(`${label}-剧本${i}`, sid); }
+        }
+        const pick = root.locator('.sc-stage [data-x]');
+        if (await pick.count() && await press(pick.first(), `${label}-点元素`)) await check(`${label}-点元素`, sid);
+      } else if (m === 'input') {
+        const presets = root.locator('[data-preset]'), choices = root.locator('[data-choice]');
+        for (let i = 0; i < await presets.count(); i++) { if (await press(presets.nth(i), `${label}-预设${i}`)) await check(`${label}-预设${i}`, sid); }
+        for (let i = 0; i < await choices.count(); i++) { if (await press(choices.nth(i), `${label}-选项${i}`)) await check(`${label}-选项${i}`, sid); }
+        const pick = root.locator('.sc-stage [data-x]');
+        if (await pick.count() && await press(pick.first(), `${label}-点元素`)) await check(`${label}-点元素`, sid);
       } else if (m === 'dial') {
         const values = [c.dial.min, ...c.bands.map(b => Math.min(b.upto, c.dial.max)), c.dial.max];
         for (const v of [...new Set(values)]) {

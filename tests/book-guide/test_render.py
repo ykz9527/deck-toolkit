@@ -259,6 +259,86 @@ class RenderTests(unittest.TestCase):
                     self.assertNotIn(word, text, f'{html.name} 带出了 {word}')
 
 
+class ModelSceneTests(unittest.TestCase):
+    """操作、输入：通用外壳配项目自带的模型脚本；脚本只算状态，不碰页面。"""
+
+    def setUp(self):
+        self.guide = fixture.guide()
+        self.guide['models'] = {'sample-queue': 'scene-model.js'}
+        self.saved = render.GUIDE_DIR
+        render.GUIDE_DIR = SKILL / 'templates'
+
+    def tearDown(self):
+        render.GUIDE_DIR = self.saved
+
+    def operate(self):
+        return {'type': 'scene', 'machine': 'operate', 'argues': '满了再放就被拒绝。', 'model': 'sample-queue',
+                'svg': '<svg viewBox="0 0 300 84"></svg>',
+                'actions': [{'key': 'put', 'label': '放入', 'takes': True}, {'key': 'take', 'label': '取出'}],
+                'args': {'label': '放什么', 'options': ['a', 'b', 'c', 'd']},
+                'counters': [{'key': 'size', 'label': '队里'}],
+                'plays': [{'label': '放满', 'text': '放到第四个时被拒绝。', 'steps': [['put', 'a'], ['put', 'b'], ['put', 'c'], ['put', 'd']]}]}
+
+    def use(self, component):
+        screen(self.guide, 'indent')['component'] = component
+        return component
+
+    def rejects(self, pattern):
+        with self.assertRaisesRegex(ValueError, pattern):
+            render.validate(self.guide)
+
+    def test_operate_scene_validates_and_ships_its_model(self):
+        self.use(self.operate())
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'site'
+            render.render(self.guide, out)
+            self.assertTrue((out / 'models/sample-queue.js').is_file())
+            self.assertIn('<script defer src="models/sample-queue.js"></script>', (out / 'layout.html').read_text(encoding='utf-8'))
+            self.assertNotIn('models/', (out / 'index.html').read_text(encoding='utf-8'))
+
+    def test_model_must_be_registered(self):
+        self.use(self.operate())['model'] = 'other'
+        self.rejects('没有在 models 里登记')
+
+    def test_model_may_not_touch_the_page(self):
+        self.use(self.operate())
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / 'scene-model.js'
+            bad.write_text((SKILL / 'templates/scene-model.js').read_text(encoding='utf-8') + "\ndocument.title = 'x';\n", encoding='utf-8')
+            render.GUIDE_DIR = Path(tmp)
+            self.rejects('不能用 document')
+
+    def test_play_steps_name_declared_actions(self):
+        self.use(self.operate())['plays'][0]['steps'].append(['flush'])
+        self.rejects('剧本「放满」')
+
+    def test_actions_with_arguments_need_options(self):
+        self.use(self.operate()).pop('args')
+        self.rejects('带参数的动作需要 args')
+
+    def test_input_scene_needs_presets(self):
+        self.use({'type': 'scene', 'machine': 'input', 'argues': '换一个输入，队里的东西跟着变。', 'model': 'sample-queue',
+                  'svg': '<svg viewBox="0 0 300 84"></svg>', 'input': {'label': '输入', 'value': 'ab', 'pattern': '[a-z]'},
+                  'choice': {'label': '容量', 'value': '3', 'options': [{'key': '2', 'label': '2'}, {'key': '3', 'label': '3'}]},
+                  'presets': ['ab', 'abcd']})
+        render.validate(self.guide)
+        screen(self.guide, 'indent')['component']['presets'] = ['ab']
+        self.rejects('预设')
+
+    def test_dial_with_discrete_values(self):
+        dial = {'type': 'scene', 'machine': 'dial', 'argues': '跨几个数量级的参数走离散取值。',
+                'svg': '<svg viewBox="0 0 100 40"><rect class="sc-bar" x="0" y="0" width="10" height="10" data-min="10" data-max="10"/></svg>',
+                'dial': {'label': '规模', 'values': [10, 1000, 100000], 'labels': ['10', '1000', '10 万'], 'value': 1000},
+                'bands': [{'upto': 10, 'text': '小'}, {'upto': 1000, 'text': '中'}, {'upto': 100000, 'text': '大'}]}
+        self.use(dial)
+        render.validate(self.guide)
+        dial['dial']['values'] = [10, 5, 100000]
+        self.rejects('values')
+        dial['dial']['values'] = [10, 1000, 100000]
+        dial['dial']['labels'] = ['10']
+        self.rejects('labels')
+
+
 class TokenTests(unittest.TestCase):
     def test_visual_tokens_follow_deck_template(self):
         spec = importlib.util.spec_from_file_location('check_tokens', SKILL / 'scripts/check_tokens.py')

@@ -6,7 +6,7 @@
 
 ## Guide 与 Page
 
-Guide 必需字段：`version: 2`、`name`、`title`、`organization: "book"`、`sources`、`knowledge`、`concepts`、`pages`。可选：`evidence_mode`（见 [evidence-sources.md](evidence-sources.md)）、`terminology`、`references`、`mainline`、`map_page`。
+Guide 必需字段：`version: 2`、`name`、`title`、`organization: "book"`、`sources`、`knowledge`、`concepts`、`pages`。可选：`evidence_mode`（见 [evidence-sources.md](evidence-sources.md)）、`terminology`、`references`、`mainline`、`map_page`、`models`（操作、输入两种场景的模型脚本，见下文 scene）。
 
 可照抄的样板：`tests/book-guide/fixture.py`（源码仓库里，三页的最小原稿）和 `examples/pep8/`（`build_guide.py` 生成 `guide.json`，六页二十余屏，`record.md` 是对应的环节记录）。先抄样板再改，比从字段表拼起来快。
 
@@ -95,7 +95,7 @@ Screen 为 `{id, role, nav, title, objective, description, component, evidence, 
 | 页面层级 / page-map | 从 Page 元数据派生 | 从左到右一页一项，点击摘要跳转，可缩放 |
 | 特性地图 / feature-map | subject、features、responsibilities | 能力目录：特性包着实现它的职责，点职责各处一起亮 |
 | 执行资格 / lease-handoff | instances、resource、grantLabel?、workLabel?、workStates?、workStatus? | 交接一个排他资格，两个实例状态同步变化 |
-| 场景 / scene | machine、argues、svg，以及机制字段 | 为这一屏单独画场景，六种机制之一驱动 |
+| 场景 / scene | machine、argues、svg，以及机制字段 | 为这一屏单独画场景，八种机制之一驱动 |
 | 命令终端 / terminal | machine、argues、svg，runs 或 tokens、details | 终端与场景图联动：执行回放、命令拆解 |
 | 注释清单 / manifest | lines、notes、sections?、caption? | 左边清单原文，右边贴着行的旁注 |
 | 代码对照 / code-compare | parts、listings、pair?、initial?、caption?、hint? | 同一件事的几种写法左右对照，选一个部分两栏一起亮 |
@@ -125,7 +125,7 @@ Screen 为 `{id, role, nav, title, objective, description, component, evidence, 
 
 每屏单独画的交互场景。字段：
 
-- `machine`：`step`、`select`、`inspect`、`dial`、`ripple`、`bet` 六选一（机制来历见 [design.md](design.md)，参照 `assets/interaction-patterns.html`）。
+- `machine`：`step`、`select`、`inspect`、`dial`、`ripple`、`bet`、`operate`、`input` 八选一（机制来历见 [design.md](design.md)，前六种参照 `assets/interaction-patterns.html`）。
 - `argues`：一句话写明这屏让读者感受到的机制，只用于生成和审查，不显示。
 - `svg`：内联 SVG，坐标用 viewBox，只允许基本图形和文字元素。颜色只能用样式类（`sc-box`、`sc-core`、`sc-ext`、`sc-ok`、`sc-warn`、`sc-bad`、`sc-muted`、`sc-line`、`sc-flow`、`sc-text`、`sc-sub`、`sc-tag`、`sc-dot`、`sc-hot`、`sc-hot-line`、`sc-zone`），不写 `fill`、`stroke`。数据图用 `sc-bar`（中性条）、`sc-bar-bad`（越线的条）、`sc-bar-hot`（正在讲的一根）、`sc-axis`（坐标轴）、`sc-grid`（网格线）。颜色只按 [design.md](design.md)「配色语义」取：强调只给此刻要看的一处，警示只给失效与越线。箭头用 `marker-end="url(#sc-arrow)"`，强调用 `url(#sc-arrow-hot)`，双向关系可再加 `marker-start`。`sc-ext` 是虚线的扩展点样式，读起来像淡出，不当强调用；要突出一个框用 `sc-ok`、`sc-warn` 或 `sc-hot`。
   SVG 会把文字里的连续空格折成一个：画代码缩进不能靠空格，每行单独一个 `<text>`，用 `x` 坐标表示缩进。等宽字（`sc-mono`）一个字符约 0.6 倍字号宽，14px 约 8.4px、12px 约 7.2px，用来算缩进和指示线的位置；指示线与文字至少留 4px，`check_pages.js` 量不到 SVG 里的压线，要看截图。
@@ -134,10 +134,26 @@ Screen 为 `{id, role, nav, title, objective, description, component, evidence, 
   - `step`：`steps: [{label,text,ask?}]`。`data-s="i"` 的元素从第 i 步起出现，`data-only="i j"` 只在列出的步骤出现；步号从 0 数，按 1 数会报「步进元素指向不存在的步骤」；「到某步为止」用 `data-only` 列出出现的各步。有 `ask` 的步骤先只显示问题，点「揭晓」后才出现这一步的元素和说明。
   - `select`：`states: [{key,label,text}]`。`data-k` 等于当前 key 的元素才显示（可写多个键，空格分开）；不带 `data-k` 的是不变的骨架。
   - `inspect`：`details: {id: {title,text}}`。点 `data-x` 元素显示对应说明。
-  - `dial`：`dial: {label,min,max,step,value,unit}` 与 `bands: [{upto,key?,tone?,mark?,text}]`。`tone` 取 `ok`、`warn`、`bad`、`neutral`，给滑轨分段着色；刻度默认标 `upto`，门槛按「少于 N」表述时用 `mark` 标 N。取值逐个都要换说法时（每个值一段），给不需要刻度的分段写 `tick: false`，只留几个整数刻度，免得刻度挤成一排。`data-min`/`data-max` 控制元素在哪个取值范围出现；`text` 里可写 `{v}`、`{v*N}`、`{v/N}`。
+  - `dial`：`dial: {label,min,max,step,value,unit}` 与 `bands: [{upto,key?,tone?,mark?,text}]`。`tone` 取 `ok`、`warn`、`bad`、`neutral`，给滑轨分段着色；刻度默认标 `upto`，门槛按「少于 N」表述时用 `mark` 标 N。取值逐个都要换说法时（每个值一段），给不需要刻度的分段写 `tick: false`，只留几个整数刻度，免得刻度挤成一排。`data-min`/`data-max` 控制元素在哪个取值范围出现；`text` 里可写 `{v}`、`{v*N}`、`{v/N}`。参数跨几个数量级时写离散取值 `dial: {label, values: [...], labels?: [...], value}`（二到十二个递增的数，`labels` 是显示用的写法，如「3000 万」），滑块等距地走过这几个值，不写 `min`、`max`、`step`；`bands` 的 `upto` 仍按真实的值写，每个值一段时给不要刻度的写 `tick: false`。几种做法共用这个参数时，在 SVG 里并排画几栏，每栏的数字用 `data-min`、`data-max` 等于同一个值的元素逐个写出。
   - `ripple`：`notes: {id: text}`。点 `data-id` 节点后，沿 `data-from`/`data-to` 的边逐层点亮下游。
   - `bet`：`question`、`options`、`truth`（正确选项下标）、`reveal`。选一次即锁定并揭晓，`data-k="reveal"` 的元素揭晓后才出现。整份原稿最多一个，揭晓的数字必须有出处。
-- 运行时统一提供：元素淡入，`sc-hot-line` 沿方向画出，`sc-flow` 虚线流动；步进有进度条（可跳回已看过的步骤）和方向键；滑块有分段滑轨、刻度和加减按钮；先猜后看可以重新作答；减少动态效果时直接切换。
+  - `operate`（操作）：`model` 是 `models` 里的名字；`actions: [{key, label, takes?}]` 一到六个，`takes: true` 的动作要选一个参数，参数从 `args: {label, options}`（二到十个）里点；不带参数的动作是单独的按钮。`plays: [{label, text, steps}]` 一到六段剧本，`steps` 是 `[动作]` 或 `[动作, 参数]` 的列表，参数可以不在 `options` 里（例如读一个不存在的键）；剧本从空状态跑，最后一步的过程记录留在图下面，`text` 显示在侧栏。`counters: [{key, label}]` 最多四个，值来自模型。`options` 原样传给模型的 `init`。
+  - `input`（输入）：`model`；`input: {label, value, pattern?, max?}`，`pattern` 是单个字符允许的范围（如 `[a-z]`），不符合的字符直接去掉；`choice: {label, value, options: [{key, label}]}` 可选，二到六个选项；`presets` 二到八个预设输入；`counters`、`options` 同上。每次输入或换选项，运行时都从 `init` 重新开始，再调一次 `act(state, 'input', {text, choice})`。
+  - 操作、输入的 `svg` 只写一个带 `viewBox` 的空框（宽度固定，高度可由模型给）；`note` 照常标示意。
+- **模型脚本**：原稿顶层 `models: {名字: 相对原稿目录的 .js 路径}`，渲染时复制成 `models/<名字>.js`，只在用到它的页加载。脚本这样登记（样板见 `templates/scene-model.js`）：
+
+  ```js
+  self.BookGuideModels = self.BookGuideModels || {};
+  BookGuideModels['名字'] = {
+    init(options) { return state; },                     // 空状态
+    act(state, action, arg) { return {lines, later}; },  // 改 state；lines 是 [[语气, 文字], ...]
+    view(state) { return {svg, height, counters}; },     // svg 是 <g> 里的内容；height 可选
+    pick(state, id) { return {title, text, table}; },    // 可选：点 data-x 元素时的说明
+  };
+  ```
+
+  语气取 `head`（这一步的标题）、`ok`（发生了）、`miss`（没发生、跳过）、`bad`（失效、白做、丢失）。`later(state)` 可选，返回第二段 `lines`：运行时隔 1.4 秒（减少动效时立即）再调它，用来分两段演示合并、恢复这类要花时间的动作；剧本中间的步骤立即执行。`table` 是 `{head, rows, mark}`，`mark` 是要标亮的 `[行, 列]`。模型画的元素只能用基本图形和场景样式类，`data-x` 的元素可点。脚本不能用 `document`、`innerHTML`、`localStorage`、`fetch`、`eval`、`import`：校验会拦。
+- 运行时统一提供：元素淡入，`sc-hot-line` 沿方向画出，`sc-flow` 虚线流动；步进有进度条（可跳回已看过的步骤）和方向键；滑块有分段滑轨、刻度和加减按钮；先猜后看可以重新作答；操作、输入有按钮、剧本、计数和过程记录；减少动态效果时直接切换。
 - scene 自带引导，不配讲稿（讲稿语义目标只有 `component`）。作规范屏时另给 `summary`。
 - 画框的坐标改了，就重看那屏截图：框里的副标题比框宽、条块画到相邻框上，程序量不出。
 

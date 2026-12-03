@@ -16,7 +16,7 @@ D="$TMPH/.claude/skills/book-guide"
 [ ! -e "$D/shared" ] && ok "flat install (no shared/)" || bad "shared/ leaked"
 for f in scripts/render.py scripts/figures.py scripts/check_pages.js scripts/check_tokens.py scripts/serve_book.py \
          assets/guide.css assets/guide.js assets/navigation.js assets/lecture.js assets/lecture-adapters.js \
-         templates/cards.json templates/segment-record.md templates/book-plan.md templates/compare-prompts.md scripts/prepare_source.py references/book-plan.md references/workflow.md references/guide-contract.md \
+         templates/cards.json templates/scene-model.js templates/segment-record.md templates/book-plan.md templates/compare-prompts.md scripts/prepare_source.py references/book-plan.md references/workflow.md references/guide-contract.md \
          references/content-logic.md assets/deck-template.html assets/interaction-patterns.html; do
   [ -f "$D/$f" ] && ok "$f" || bad "missing $f"
 done
